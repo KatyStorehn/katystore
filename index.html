@@ -180,14 +180,15 @@
         </div>
       </div>
     </div>
-
-    <div id="modal-camara" class="modal">
+        <div id="modal-camara" class="modal">
       <div class="card" style="width:100%; max-width:350px; text-align:center;">
         <h3 style="margin-top:0; color:#ff4d88;">Escanear Código 📷</h3>
-        <div id="lector-qr" style="width:100%; border-radius:8px; overflow:hidden;"></div>
+        <p id="estado-camara" style="font-size:12px; color:#666; margin:0 0 8px 0;">Iniciando cámara...</p>
+        <video id="video-camara" style="width:100%; height:240px; object-fit:cover; border-radius:8px; background:#000;" autoplay playsinline muted></video>
         <button type="button" class="btn-rosa" style="background:#888; margin-top:12px;" onclick="cerrarCamara()">Cancelar</button>
       </div>
     </div>
+
   </main>
 
   <button class="btn-flotante" onclick="abrirVenta()">+</button>
@@ -385,30 +386,53 @@
     }
     function cerrarVisor() { document.getElementById('visor-zoom').classList.remove('abierto'); }
 
+        let streamCamara = null;
+    let intervaloEscaner = null;
+
     function abrirCamara(idDestino) {
       document.getElementById('modal-camara').classList.add('abierto');
-      escaner = new Html5Qrcode("lector-qr");
-      escaner.start(
-        { facingMode: "environment" },
-        { fps: 10, qrbox: { width: 220, height: 120 } },
-        function(codigoLeido) {
-          document.getElementById(idDestino).value = codigoLeido;
-          if (idDestino === 'buscador') mostrarInventario();
-          if (idDestino === 'venta-buscar') { filtrarVenta(); document.getElementById('venta-cant').focus(); }
-          if (idDestino === 'ent-buscar') { filtrarEntrada(); document.getElementById('ent-cant').focus(); }
-          cerrarCamara();
-        }
-      ).catch(function() {
-        alert("Para usar la cámara, sube la app a GitHub Pages (https://).");
-        cerrarCamara();
-      });
+      let estado = document.getElementById('estado-camara');
+      let video = document.getElementById('video-camara');
+      estado.innerText = "Abriendo cámara trasera...";
+
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+        .then(function(stream) {
+          streamCamara = stream;
+          video.srcObject = stream;
+          estado.innerText = "Apunta al código de barras";
+
+          if ('BarcodeDetector' in window) {
+            let detector = new BarcodeDetector();
+            intervaloEscaner = setInterval(function() {
+              detector.detect(video).then(function(codigos) {
+                if (codigos.length > 0) {
+                  let leido = codigos[0].rawValue;
+                  document.getElementById(idDestino).value = leido;
+                  if (idDestino === 'buscador') mostrarInventario();
+                  if (idDestino === 'venta-buscar') { filtrarVenta(); document.getElementById('venta-cant').focus(); }
+                  if (idDestino === 'ent-buscar') { filtrarEntrada(); document.getElementById('ent-cant').focus(); }
+                  cerrarCamara();
+                }
+              }).catch(function() {});
+            }, 350);
+          } else {
+            estado.innerText = "Cámara activa (tu navegador no soporta lectura automática).";
+          }
+        })
+        .catch(function(err) {
+          estado.innerText = "No se pudo abrir: " + err.message;
+        });
     }
+
     function cerrarCamara() {
-      if (escaner) { escaner.stop().then(() => escaner.clear()).catch(() => {}); escaner = null; }
+      if (intervaloEscaner) { clearInterval(intervaloEscaner); intervaloEscaner = null; }
+      if (streamCamara) {
+        streamCamara.getTracks().forEach(track => track.stop());
+        streamCamara = null;
+      }
       document.getElementById('modal-camara').classList.remove('abierto');
     }
 
-    mostrarInventario();
   </script>
 </body>
 </html>
