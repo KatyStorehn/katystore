@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Katy Store</title>
+<script src="https://unpkg.com" type="text/javascript"></script>
+<style>
+  body { margin: 0; font-family: sans-serif; background: #ffe4ec; color: #333; }
+  header { background: #ff4d88; color: #fff; padding: 18px 15px; display: flex; align-items: center; justify-content: center; position: relative; box-shadow: 0 2px 10px rgba(255,77,136,0.3); }
+  .btn-menu { position: absolute; left: 15px; background: none; border: none; padding: 5px; display: flex; flex-direction: column; gap: 5px; }
+  .btn-menu span { width: 26px; height: 3px; background: #fff; border-radius: 3px; }
+  header h1 { margin: 0; font-size: 24px; }
+  .sidebar { position: fixed; top: 0; left: -250px; width: 250px; height: 100%; background: #fff; box-shadow: 2px 0 10px rgba(0,0,0,0.2); transition: 0.3s; z-index: 20; padding-top: 20px; }
+  .sidebar.abierto { left: 0; }
+  .sidebar h2 { color: #ff4d88; text-align: center; margin-bottom: 20px; }
+  .sidebar button { width: 100%; padding: 15px 20px; border: none; background: none; text-align: left; font-size: 16px; border-bottom: 1px solid #f2f2f2; }
+  .fondo-oscuro { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 10; }
+  .fondo-oscuro.activo { display: block; }
+  main { padding: 20px; }
+  .btn-flotante { position: fixed; bottom: 20px; right: 20px; width: 60px; height: 60px; border-radius: 50%; background: #ff4d88; color: #fff; border: none; font-size: 32px; box-shadow: 0 4px 12px rgba(255,77,136,0.4); }
+  .vista { display: none; }
+  .vista.activa { display: block; }
+  .card { background: #fff; padding: 15px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  input, select { width: 100%; padding: 10px; margin: 6px 0 12px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 15px; }
+  .btn-rosa { width: 100%; padding: 12px; border: none; border-radius: 8px; background: #ff4d88; color: #fff; font-weight: bold; font-size: 16px; }
+  .item-prod { display: flex; gap: 12px; align-items: center; background: #fff; padding: 10px; border-radius: 12px; margin-bottom: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+  .item-prod img { width: 60px; height: 60px; object-fit: cover; border-radius: 8px; background: #f8f8f8; }
+  .barra-filtros { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; }
+  .barra-filtros input { flex: 2; margin: 0; }
+  .barra-filtros select { flex: 1; margin: 0; font-size: 13px; padding: 8px; }
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 30; align-items: center; justify-content: center; padding: 20px; }
+  .modal.abierto { display: flex; }
+  .grid-cat { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .card-cat { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08); display: flex; flex-direction: column; position: relative; }
+  .card-cat img { width: 100%; height: 140px; object-fit: cover; background: #f8f8f8; cursor: pointer; }
+  .tag-pocas { position: absolute; top: 8px; left: 8px; background: #ff4d88; color: #fff; font-size: 10px; font-weight: bold; padding: 3px 8px; border-radius: 10px; }
+  .tag-fotos { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.6); color: #fff; font-size: 10px; padding: 3px 7px; border-radius: 10px; }
+  .btn-wa { display: block; background: #25D366; color: #fff; text-align: center; text-decoration: none; padding: 8px; border-radius: 8px; font-size: 12px; font-weight: bold; margin-top: 8px; }
+  .visor-zoom { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 50; flex-direction: column; align-items: center; justify-content: center; }
+  .visor-zoom.abierto { display: flex; }
+  .visor-cont { width: 100%; height: 75%; overflow: auto; display: flex; align-items: center; justify-content: center; }
+  .visor-cont img { width: 100%; height: auto; max-height: 85vh; object-fit: contain; transition: 0.2s; transform-origin: center; }
+  .visor-controles { display: flex; gap: 12px; margin-top: 15px; }
+  .visor-controles button { background: #ff4d88; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-size: 16px; font-weight: bold; }
+</style>
+</head>
+<body>
+  <header>
+    <button class="btn-menu" onclick="toggleMenu()"><span></span><span></span><span></span></button>
+    <h1>Katy Store</h1>
+  </header>
+
+  <div class="fondo-oscuro" id="overlay" onclick="toggleMenu()"></div>
+  <nav class="sidebar" id="menu">
+    <h2>Katy Store</h2>
+    <button onclick="verVista('inv')">📦 Inventario</button>
+    <button onclick="verVista('add')">➕ Agregar Producto</button>
+    <button onclick="verVista('mov')">🔄 Entradas y Salidas</button>
+    <button onclick="verVista('cat')">🛍️ Catálogo</button>
+  </nav>
+
+  <main>
+    <div id="vista-inv" class="vista activa">
+      <h3 style="margin-top:0; color:#ff4d88;">Mi Inventario</h3>
+      <div class="barra-filtros">
+        <input type="text" id="buscador" placeholder="🔍 Buscar..." onkeyup="mostrarInventario()">
+        <button type="button" class="btn-rosa" style="width:auto; padding:8px 12px;" onclick="abrirCamara('buscador')">📷</button>
+        <select id="ordenar" onchange="mostrarInventario()">
+          <option value="reciente">🕒 Recientes</option>
+          <option value="caro">💰 Más caro</option>
+          <option value="barato">🏷️ Más barato</option>
+          <option value="poco">⚠️ Poco stock</option>
+          <option value="mucho">📦 Mayor stock</option>
+        </select>
+      </div>
+      <div id="lista-productos">Aún no hay productos guardados.</div>
+    </div>
+
+    <div id="vista-add" class="vista">
+      <div class="card">
+        <h3 style="margin-top:0; color:#ff4d88;">Nuevo Producto</h3>
+        <label style="font-size:13px; color:#ff4d88; font-weight:bold;">📸 Fotos (toca para añadir hasta 4):</label>
+        <input type="file" id="f-foto" accept="image/*" onchange="procesarFoto(this)">
+        <div id="preview-fotos" style="display:flex; gap:6px; margin-bottom:10px;"></div>
+        <input type="text" id="f-nombre" placeholder="Nombre del producto *">
+        <select id="f-cat"><option>Ropa</option><option>Calzado</option><option>Maquillaje</option><option>Skincare</option><option>Cabello</option><option>Joyería</option><option>Útiles</option><option>Varios</option></select>
+        <div style="display:flex; gap:8px; align-items:center; margin-bottom:6px;">
+          <input type="text" id="f-codigo" placeholder="Código" style="margin:0;">
+          <button type="button" class="btn-rosa" style="width:auto; padding:10px 14px;" onclick="abrirCamara('f-codigo')">📷</button>
+        </div>
+        <input type="number" id="f-costo" placeholder="Costo (L.)">
+        <input type="number" id="f-precio" placeholder="Precio venta (L.) *">
+        <input type="number" id="f-stock" placeholder="Stock inicial *">
+        <button type="button" class="btn-rosa" onclick="guardarProducto()">Guardar Producto</button>
+      </div>
+    </div>
+
+    <div id="vista-mov" class="vista">
+      <div class="card">
+        <h3 style="margin-top:0; color:#ff4d88;">Registrar Entrada (Compra)</h3>
+        <div style="display:flex; gap:8px; align-items:center; margin-bottom:6px;">
+          <input type="text" id="ent-buscar" placeholder="🔍 Filtrar producto o código..." onkeyup="filtrarEntrada()" style="margin:0;">
+          <button type="button" class="btn-rosa" style="width:auto; padding:10px 14px;" onclick="abrirCamara('ent-buscar')">📷</button>
+        </div>
+        <select id="ent-prod"></select>
+        <input type="number" id="ent-cant" value="1" min="1" placeholder="Cantidad que entra">
+        <button type="button" class="btn-rosa" style="background:#198754;" onclick="registrarEntrada()">➕ Sumar al Stock</button>
+      </div>
+      <h4 style="color:#ff4d88; margin:15px 0 8px 0;">Historial de Movimientos</h4>
+      <div class="barra-filtros">
+        <input type="text" id="hist-buscar" placeholder="🔍 Producto, código o fecha..." onkeyup="mostrarHistorial()">
+        <select id="hist-tipo" onchange="mostrarHistorial()">
+          <option value="Todos">📋 Todos</option>
+          <option value="Entrada">➕ Entradas</option>
+          <option value="Venta">➖ Ventas</option>
+        </select>
+      </div>
+      <div id="lista-historial">Sin movimientos aún.</div>
+    </div>
+    <div id="vista-cat" class="vista">
+      <h3 style="margin-top:0; color:#ff4d88;">Catálogo Katy Store ✨</h3>
+      <input type="text" id="cat-buscar" placeholder="🔍 ¿Qué estás buscando?" onkeyup="mostrarCatalogo()">
+      <div class="barra-filtros">
+        <select id="cat-filtro" onchange="mostrarCatalogo()">
+          <option value="Todas">📂 Todas</option>
+          <option>Ropa</option><option>Calzado</option><option>Maquillaje</option>
+          <option>Skincare</option><option>Cabello</option><option>Joyería</option><option>Útiles</option><option>Varios</option>
+        </select>
+        <select id="cat-precio" onchange="mostrarCatalogo()">
+          <option value="reciente">✨ Destacados</option>
+          <option value="menor">💲 Menor precio</option>
+          <option value="mayor">💎 Mayor precio</option>
+        </select>
+      </div>
+      <div id="grid-catalogo" class="grid-cat"></div>
+    </div>
+
+    <div id="visor-zoom" class="visor-zoom">
+      <button onclick="cerrarVisor()" style="position:absolute; top:15px; right:15px; background:#dc3545; color:#fff; border:none; padding:8px 14px; border-radius:8px; font-weight:bold;">✕ Cerrar</button>
+      <div class="visor-cont"><img id="visor-img" src=""></div>
+      <div id="visor-contador" style="color:#fff; font-size:13px; margin-top:8px;">1 / 1</div>
+      <div class="visor-controles">
+        <button onclick="cambiarFotoVisor(-1)">◀</button>
+        <button onclick="hacerZoom(-0.3)">🔍 -</button>
+        <button onclick="hacerZoom(0.3)">🔍 +</button>
+        <button onclick="cambiarFotoVisor(1)">▶</button>
+      </div>
+    </div>
+
+    <div id="modal-editar" class="modal">
+      <div class="card" style="width:100%; max-width:350px;">
+        <h3 style="margin-top:0; color:#ff4d88;">Editar Producto</h3>
+        <input type="hidden" id="edit-id">
+        <input type="text" id="edit-nombre" placeholder="Nombre">
+        <input type="number" id="edit-costo" placeholder="Costo (L.)">
+        <input type="number" id="edit-precio" placeholder="Precio venta (L.)">
+        <input type="number" id="edit-stock" placeholder="Stock actual">
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-rosa" onclick="guardarEdicion()">Guardar</button>
+          <button type="button" class="btn-rosa" style="background:#dc3545;" onclick="eliminarProducto()">Borrar</button>
+          <button type="button" class="btn-rosa" style="background:#888;" onclick="cerrarModal()">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal-venta" class="modal">
+      <div class="card" style="width:100%; max-width:350px;">
+        <h3 style="margin-top:0; color:#ff4d88;">Registrar Venta (Salida)</h3>
+        <div style="display:flex; gap:8px; align-items:center; margin-bottom:6px;">
+          <input type="text" id="venta-buscar" placeholder="🔍 Nombre o código..." onkeyup="filtrarVenta()" style="margin:0;">
+          <button type="button" class="btn-rosa" style="width:auto; padding:10px 14px;" onclick="abrirCamara('venta-buscar')">📷</button>
+        </div>
+        <select id="venta-prod"></select>
+        <input type="number" id="venta-cant" value="1" min="1" placeholder="Cantidad vendida">
+        <div id="venta-error" style="color:#dc3545; font-size:13px; margin-bottom:8px;"></div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-rosa" onclick="registrarVenta()">Vender</button>
+          <button type="button" class="btn-rosa" style="background:#888;" onclick="cerrarVenta()">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal-camara" class="modal">
+      <div class="card" style="width:100%; max-width:350px; text-align:center;">
+        <h3 style="margin-top:0; color:#ff4d88;">Escanear Código 📷</h3>
+        <div id="lector-qr" style="width:100%; border-radius:8px; overflow:hidden;"></div>
+        <button type="button" class="btn-rosa" style="background:#888; margin-top:12px;" onclick="cerrarCamara()">Cancelar</button>
+      </div>
+    </div>
+  </main>
+
+  <button class="btn-flotante" onclick="abrirVenta()">+</button>
+  <script>
+    let inventario = [], historial = [], fotosActuales = [], galeriaVisor = [], indiceVisor = 0, escalaZoom = 1, escaner = null;
+    try {
+      inventario = JSON.parse(localStorage.getItem('katy_inv') || '[]');
+      historial = JSON.parse(localStorage.getItem('katy_hist') || '[]');
+    } catch(e) {}
+
+    function toggleMenu() {
+      document.getElementById('menu').classList.toggle('abierto');
+      document.getElementById('overlay').classList.toggle('activo');
+    }
+
+    function verVista(nombre) {
+      document.querySelectorAll('.vista').forEach(v => v.classList.remove('activa'));
+      document.getElementById('vista-' + nombre).classList.add('activa');
+      if (nombre === 'mov') { filtrarEntrada(); mostrarHistorial(); }
+      if (nombre === 'cat') mostrarCatalogo();
+      toggleMenu();
+    }
+
+    function procesarFoto(input) {
+      let archivo = input.files && input.files.item(0);
+      if (!archivo || fotosActuales.length >= 4) return;
+      let lector = new FileReader();
+      lector.onload = function(e) {
+        let img = new Image();
+        img.onload = function() {
+          let c = document.createElement('canvas');
+          c.width = 600; c.height = 600 * (img.height / img.width);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          let dataUrl = c.toDataURL('image/jpeg', 0.85);
+          fotosActuales.push(dataUrl);
+          document.getElementById('preview-fotos').innerHTML += '<img src="' + dataUrl + '" style="width:55px;height:55px;object-fit:cover;border-radius:6px;border:1px solid #ff4d88;">';
+          input.value = '';
+        };
+        img.src = e.target.result;
+      };
+      lector.readAsDataURL(archivo);
+    }
+
+    function guardarProducto() {
+      let nom = document.getElementById('f-nombre').value.trim();
+      let pre = parseFloat(document.getElementById('f-precio').value);
+      let stk = parseInt(document.getElementById('f-stock').value);
+      if (!nom || isNaN(pre) || isNaN(stk)) { document.getElementById('f-nombre').style.borderColor = 'red'; return; }
+      let listaFotos = fotosActuales.length > 0 ? fotosActuales : ['https://placeholder.com'];
+      inventario.unshift({
+        id: Date.now(), foto: listaFotos[0], fotos: listaFotos, nombre: nom,
+        cat: document.getElementById('f-cat').value, codigo: document.getElementById('f-codigo').value || 'S/C',
+        costo: parseFloat(document.getElementById('f-costo').value) || 0, precio: pre, stock: stk
+      });
+      try { localStorage.setItem('katy_inv', JSON.stringify(inventario)); } catch(e) {}
+      fotosActuales = []; document.getElementById('preview-fotos').innerHTML = '';
+      document.getElementById('f-foto').value = ''; document.getElementById('f-nombre').value = '';
+      document.getElementById('f-codigo').value = ''; document.getElementById('f-costo').value = '';
+      document.getElementById('f-precio').value = ''; document.getElementById('f-stock').value = '';
+      mostrarInventario();
+      document.getElementById('vista-add').classList.remove('activa');
+      document.getElementById('vista-inv').classList.add('activa');
+    }
+
+    function mostrarInventario() {
+      let cont = document.getElementById('lista-productos');
+      let texto = document.getElementById('buscador').value.toLowerCase().trim();
+      let orden = document.getElementById('ordenar').value;
+      let lista = inventario.filter(p => p.nombre.toLowerCase().includes(texto) || p.cat.toLowerCase().includes(texto) || p.codigo.toLowerCase().includes(texto));
+      if (orden === 'caro') lista.sort((a, b) => b.precio - a.precio);
+      if (orden === 'barato') lista.sort((a, b) => a.precio - b.precio);
+      if (orden === 'poco') lista.sort((a, b) => a.stock - b.stock);
+      if (orden === 'mucho') lista.sort((a, b) => b.stock - a.stock);
+      let html = '';
+      for (let i = 0; i < lista.length; i++) {
+        let p = lista[i], colorStk = p.stock <= 3 ? 'color:#dc3545;font-weight:bold;' : '';
+        html += '<div class="item-prod"><img src="' + p.foto + '"><div style="flex:1"><b>' + p.nombre + '</b><br><small style="color:#666">' + p.cat + ' • Cód: ' + p.codigo + '</small><br><span style="color:#ff4d88;font-weight:bold">L. ' + p.precio + '</span> • <small style="' + colorStk + '">Stock: <b>' + p.stock + '</b></small></div><button type="button" onclick="abrirEditar(' + p.id + ')" style="border:none;background:#ffe4ec;color:#ff4d88;padding:8px 10px;border-radius:8px;font-size:16px;">✏️</button></div>';
+      }
+      cont.innerHTML = html || '<p style="text-align:center;color:#888;">No se encontraron productos.</p>';
+    }
+
+    function abrirEditar(id) {
+      let p = inventario.find(item => item.id === id); if (!p) return;
+      document.getElementById('edit-id').value = p.id; document.getElementById('edit-nombre').value = p.nombre;
+      document.getElementById('edit-costo').value = p.costo; document.getElementById('edit-precio').value = p.precio;
+      document.getElementById('edit-stock').value = p.stock; document.getElementById('modal-editar').classList.add('abierto');
+    }
+    function cerrarModal() { document.getElementById('modal-editar').classList.remove('abierto'); }
+    function guardarEdicion() {
+      let id = parseInt(document.getElementById('edit-id').value), p = inventario.find(item => item.id === id);
+      if (p) {
+        p.nombre = document.getElementById('edit-nombre').value.trim() || p.nombre;
+        p.costo = parseFloat(document.getElementById('edit-costo').value) || 0;
+        p.precio = parseFloat(document.getElementById('edit-precio').value) || p.precio;
+        p.stock = parseInt(document.getElementById('edit-stock').value);
+        try { localStorage.setItem('katy_inv', JSON.stringify(inventario)); } catch(e) {}
+      }
+      cerrarModal(); mostrarInventario();
+    }
+    function eliminarProducto() {
+      let id = parseInt(document.getElementById('edit-id').value);
+      inventario = inventario.filter(item => item.id !== id);
+      try { localStorage.setItem('katy_inv', JSON.stringify(inventario)); } catch(e) {}
+      cerrarModal(); mostrarInventario();
+    }
+    function abrirVenta() { document.getElementById('venta-buscar').value = ''; filtrarVenta(); document.getElementById('venta-cant').value = 1; document.getElementById('venta-error').innerText = ''; document.getElementById('modal-venta').classList.add('abierto'); }
+    function filtrarVenta() {
+      let texto = document.getElementById('venta-buscar').value.toLowerCase().trim(), opciones = '';
+      for (let i = 0; i < inventario.length; i++) {
+        let p = inventario[i];
+        if (p.stock > 0 && (p.nombre.toLowerCase().includes(texto) || p.codigo.toLowerCase().includes(texto))) {
+          opciones += '<option value="' + p.id + '">' + p.nombre + ' [' + p.codigo + '] (Disp: ' + p.stock + ' - L.' + p.precio + ')</option>';
+        }
+      }
+      document.getElementById('venta-prod').innerHTML = opciones || '<option value="">Sin coincidencias</option>';
+    }
+    function cerrarVenta() { document.getElementById('modal-venta').classList.remove('abierto'); }
+    function registrarVenta() {
+      let id = parseInt(document.getElementById('venta-prod').value), cant = parseInt(document.getElementById('venta-cant').value), p = inventario.find(item => item.id === id);
+      if (!p || isNaN(cant) || cant <= 0) return;
+      if (p.stock < cant) { document.getElementById('venta-error').innerText = 'Stock insuficiente (quedan ' + p.stock + ').'; return; }
+      p.stock -= cant;
+      historial.unshift({ tipo: 'Venta', prod: p.nombre, cod: p.codigo, cant: cant, fecha: new Date().toLocaleString() });
+      try { localStorage.setItem('katy_inv', JSON.stringify(inventario)); localStorage.setItem('katy_hist', JSON.stringify(historial)); } catch(e) {}
+      cerrarVenta(); mostrarInventario();
+    }
+
+    function filtrarEntrada() {
+      let texto = document.getElementById('ent-buscar').value.toLowerCase().trim(), opciones = '';
+      for (let i = 0; i < inventario.length; i++) {
+        let p = inventario[i];
+        if (p.nombre.toLowerCase().includes(texto) || p.codigo.toLowerCase().includes(texto)) {
+          opciones += '<option value="' + p.id + '">' + p.nombre + ' [' + p.codigo + '] (Actual: ' + p.stock + ')</option>';
+        }
+      }
+      document.getElementById('ent-prod').innerHTML = opciones || '<option value="">Sin productos</option>';
+    }
+    function registrarEntrada() {
+      let id = parseInt(document.getElementById('ent-prod').value), cant = parseInt(document.getElementById('ent-cant').value), p = inventario.find(item => item.id === id);
+      if (!p || isNaN(cant) || cant <= 0) return;
+      p.stock += cant;
+      historial.unshift({ tipo: 'Entrada', prod: p.nombre, cod: p.codigo, cant: cant, fecha: new Date().toLocaleString() });
+      try { localStorage.setItem('katy_inv', JSON.stringify(inventario)); localStorage.setItem('katy_hist', JSON.stringify(historial)); } catch(e) {}
+      document.getElementById('ent-cant').value = 1; filtrarEntrada(); mostrarHistorial(); mostrarInventario();
+    }
+    function mostrarHistorial() {
+      let cont = document.getElementById('lista-historial'), texto = document.getElementById('hist-buscar').value.toLowerCase().trim(), tipoFiltro = document.getElementById('hist-tipo').value;
+      let filtrados = historial.filter(h => (h.prod.toLowerCase().includes(texto) || h.fecha.toLowerCase().includes(texto) || (h.cod || '').toLowerCase().includes(texto)) && (tipoFiltro === 'Todos' || h.tipo === tipoFiltro));
+      if (filtrados.length === 0) { cont.innerHTML = '<p style="text-align:center;color:#888;">No hay movimientos.</p>'; return; }
+      let html = '';
+      for (let i = 0; i < filtrados.length && i < 30; i++) {
+        let h = filtrados[i], color = h.tipo === 'Entrada' ? '#198754' : '#ff4d88', signo = h.tipo === 'Entrada' ? '+' : '-';
+        html += '<div class="card" style="padding:10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;"><div><b>' + h.prod + (h.cod ? ' [' + h.cod + ']' : '') + '</b><br><small style="color:#666">' + h.fecha + '</small></div><b style="color:' + color + '; font-size:16px;">' + signo + h.cant + '</b></div>';
+      }
+      cont.innerHTML = html;
+    }
+
+    function mostrarCatalogo() {
+      let cont = document.getElementById('grid-catalogo'), texto = document.getElementById('cat-buscar').value.toLowerCase().trim(), catSel = document.getElementById('cat-filtro').value, orden = document.getElementById('cat-precio').value, miWhatsApp = '50400000000';
+      let disponibles = inventario.filter(p => p.stock > 0 && (p.nombre.toLowerCase().includes(texto) || p.codigo.toLowerCase().includes(texto)) && (catSel === 'Todas' || p.cat === catSel));
+      if (orden === 'menor') disponibles.sort((a, b) => a.precio - b.precio);
+      if (orden === 'mayor') disponibles.sort((a, b) => b.precio - a.precio);
+      if (disponibles.length === 0) { cont.innerHTML = '<p style="grid-column:1/-1; text-align:center; color:#888;">No hay productos disponibles.</p>'; return; }
+      let html = '';
+      for (let i = 0; i < disponibles.length; i++) {
+        let p = disponibles[i], totalFotos = p.fotos ? p.fotos.length : 1;
+        let aviso = p.stock <= 3 ? '<span class="tag-pocas">¡Quedan ' + p.stock + '!</span>' : '';
+        let badgeFotos = totalFotos > 1 ? '<span class="tag-fotos">📷 ' + totalFotos + '</span>' : '';
+        let msg = encodeURIComponent('Hola Katy Store! ✨ Me interesa:\n*' + p.nombre + '* (Cód: ' + p.codigo + ')\nPrecio: L. ' + p.precio);
+        html += '<div class="card-cat">' + aviso + badgeFotos + '<img src="' + p.foto + '" onclick="abrirVisor(' + p.id + ')"><div style="padding:10px; flex:1; display:flex; flex-direction:column; justify-content:space-between;"><div><small style="color:#888; font-size:11px;">' + p.cat + '</small><div style="font-weight:bold; font-size:14px; margin:2px 0;">' + p.nombre + '</div></div><div><div style="color:#ff4d88; font-weight:bold; font-size:16px; margin-top:6px;">L. ' + p.precio + '</div><a href="https://wa.me' + miWhatsApp + '?text=' + msg + '" target="_blank" class="btn-wa">📲 Pedir</a></div></div></div>';
+      }
+      cont.innerHTML = html;
+    }
+
+    function abrirVisor(id) {
+      let p = inventario.find(item => item.id === id); if (!p) return;
+      galeriaVisor = p.fotos && p.fotos.length > 0 ? p.fotos : [p.foto];
+      indiceVisor = 0; escalaZoom = 1; actualizarVisor();
+      document.getElementById('visor-zoom').classList.add('abierto');
+    }
+    function actualizarVisor() {
+      let img = document.getElementById('visor-img');
+      img.src = galeriaVisor[indiceVisor]; img.style.transform = 'scale(' + escalaZoom + ')';
+      document.getElementById('visor-contador').innerText = (indiceVisor + 1) + ' / ' + galeriaVisor.length;
+    }
+    function cambiarFotoVisor(dir) {
+      indiceVisor += dir;
+      if (indiceVisor < 0) indiceVisor = galeriaVisor.length - 1;
+      if (indiceVisor >= galeriaVisor.length) indiceVisor = 0;
+      escalaZoom = 1; actualizarVisor();
+    }
+    function hacerZoom(delta) {
+      escalaZoom += delta; if (escalaZoom < 1) escalaZoom = 1; if (escalaZoom > 3) escalaZoom = 3;
+      document.getElementById('visor-img').style.transform = 'scale(' + escalaZoom + ')';
+    }
+    function cerrarVisor() { document.getElementById('visor-zoom').classList.remove('abierto'); }
+
+    function abrirCamara(idDestino) {
+      document.getElementById('modal-camara').classList.add('abierto');
+      escaner = new Html5Qrcode("lector-qr");
+      escaner.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 220, height: 120 } },
+        function(codigoLeido) {
+          document.getElementById(idDestino).value = codigoLeido;
+          if (idDestino === 'buscador') mostrarInventario();
+          if (idDestino === 'venta-buscar') { filtrarVenta(); document.getElementById('venta-cant').focus(); }
+          if (idDestino === 'ent-buscar') { filtrarEntrada(); document.getElementById('ent-cant').focus(); }
+          cerrarCamara();
+        }
+      ).catch(function() {
+        alert("Para usar la cámara, sube la app a GitHub Pages (https://).");
+        cerrarCamara();
+      });
+    }
+    function cerrarCamara() {
+      if (escaner) { escaner.stop().then(() => escaner.clear()).catch(() => {}); escaner = null; }
+      document.getElementById('modal-camara').classList.remove('abierto');
+    }
+
+    mostrarInventario();
+  </script>
+</body>
+</html>
