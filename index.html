@@ -263,23 +263,26 @@
       lector.readAsDataURL(archivo);
     }
 
-    function guardarProducto() {
+        function guardarProducto() {
       let nom = document.getElementById('f-nombre').value.trim();
       let pre = parseFloat(document.getElementById('f-precio').value);
       let stk = parseInt(document.getElementById('f-stock').value);
       if (!nom || isNaN(pre) || isNaN(stk)) { document.getElementById('f-nombre').style.borderColor = 'red'; return; }
+
+      let idNuevo = Date.now();
       let listaFotos = fotosActuales.length > 0 ? fotosActuales : ['https://placeholder.com'];
-      inventario.unshift({
-        id: Date.now(), foto: listaFotos[0], fotos: listaFotos, nombre: nom,
+      let prod = {
+        id: idNuevo, foto: listaFotos[0], fotos: listaFotos, nombre: nom,
         cat: document.getElementById('f-cat').value, codigo: document.getElementById('f-codigo').value || 'S/C',
         costo: parseFloat(document.getElementById('f-costo').value) || 0, precio: pre, stock: stk
-      });
-      try { localStorage.setItem('katy_inv', JSON.stringify(inventario)); } catch(e) {}
+      };
+
+      dbNube.collection("productos").doc(String(idNuevo)).set(prod);
+
       fotosActuales = []; document.getElementById('preview-fotos').innerHTML = '';
       document.getElementById('f-foto').value = ''; document.getElementById('f-nombre').value = '';
       document.getElementById('f-codigo').value = ''; document.getElementById('f-costo').value = '';
       document.getElementById('f-precio').value = ''; document.getElementById('f-stock').value = '';
-      mostrarInventario();
       document.getElementById('vista-add').classList.remove('activa');
       document.getElementById('vista-inv').classList.add('activa');
     }
