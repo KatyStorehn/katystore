@@ -195,6 +195,21 @@
 
   <button class="btn-flotante" onclick="abrirVenta()">+</button>
   <script>
+        // Escuchar productos en tiempo real desde la nube
+    dbNube.collection("productos").orderBy("id", "desc").onSnapshot(function(snap) {
+      inventario = [];
+      snap.forEach(function(doc) { inventario.push(doc.data()); });
+      mostrarInventario();
+      if (document.getElementById('vista-cat').classList.contains('activa')) mostrarCatalogo();
+    });
+
+    // Escuchar historial en tiempo real desde la nube
+    dbNube.collection("historial").orderBy("id", "desc").limit(30).onSnapshot(function(snap) {
+      historial = [];
+      snap.forEach(function(doc) { historial.push(doc.data()); });
+      if (document.getElementById('vista-mov').classList.contains('activa')) mostrarHistorial();
+    });
+
     let inventario = [], historial = [], fotosActuales = [], galeriaVisor = [], indiceVisor = 0, escalaZoom = 1, escaner = null;
     try {
       inventario = JSON.parse(localStorage.getItem('katy_inv') || '[]');
