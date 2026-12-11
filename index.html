@@ -225,11 +225,7 @@
     });
 
     let inventario = [], historial = [], fotosActuales = [], galeriaVisor = [], indiceVisor = 0, escalaZoom = 1, escaner = null;
-    try {
-      inventario = JSON.parse(localStorage.getItem('katy_inv') || '[]');
-      historial = JSON.parse(localStorage.getItem('katy_hist') || '[]');
-    } catch(e) {}
-
+    
     function toggleMenu() {
       document.getElementById('menu').classList.toggle('abierto');
       document.getElementById('overlay').classList.toggle('activo');
