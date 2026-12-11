@@ -364,7 +364,93 @@
       dbNube.collection("historial").doc(String(movId)).set({ id: movId, tipo: 'Entrada', prod: p.nombre, cod: p.codigo, cant: cant, fecha: new Date().toLocaleString() });
       document.getElementById('ent-cant').value = 1;
     }
+    function mostrarHistorial() {
+      let cont = document.getElementById('lista-historial'), texto = document.getElementById('hist-buscar').value.toLowerCase().trim(), tipoFiltro = document.getElementById('hist-tipo').value;
+      let filtrados = historial.filter(h => (h.prod.toLowerCase().includes(texto) || h.fecha.toLowerCase().includes(texto) || (h.cod || '').toLowerCase().includes(texto)) && (tipoFiltro === 'Todos' || h.tipo === tipoFiltro));
+      if (filtrados.length === 0) { cont.innerHTML = '<p style="text-align:center;color:#888;">No hay movimientos.</p>'; return; }
+      let html = '';
+      for (let i = 0; i < filtrados.length && i < 30; i++) {
+        let h = filtrados[i], color = h.tipo === 'Entrada' ? '#198754' : '#ff4d88', signo = h.tipo === 'Entrada' ? '+' : '-';
+        html += '<div class="card" style="padding:10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;"><div><b>' + h.prod + (h.cod ? ' [' + h.cod + ']' : '') + '</b><br><small style="color:#666">' + h.fecha + '</small></div><b style="color:' + color + '; font-size:16px;">' + signo + h.cant + '</b></div>';
+      }
+      cont.innerHTML = html;
+    }
 
+    function mostrarCatalogo() {
+      let cont = document.getElementById('grid-catalogo'), texto = document.getElementById('cat-buscar').value.toLowerCase().trim(), catSel = document.getElementById('cat-filtro').value, orden = document.getElementById('cat-precio').value, miWhatsApp = '50400000000';
+      let disponibles = inventario.filter(p => p.stock > 0 && (p.nombre.toLowerCase().includes(texto) || p.codigo.toLowerCase().includes(texto)) && (catSel === 'Todas' || p.cat === catSel));
+      if (orden === 'menor') disponibles.sort((a, b) => a.precio - b.precio);
+      if (orden === 'mayor') disponibles.sort((a, b) => b.precio - a.precio);
+      if (disponibles.length === 0) { cont.innerHTML = '<p style="grid-column:1/-1; text-align:center; color:#888;">No hay productos disponibles.</p>'; return; }
+      let html = '';
+      for (let i = 0; i < disponibles.length; i++) {
+        let p = disponibles[i], totalFotos = p.fotos ? p.fotos.length : 1;
+        let aviso = p.stock <= 3 ? '<span class="tag-pocas">¡Quedan ' + p.stock + '!</span>' : '';
+        let badgeFotos = totalFotos > 1 ? '<span class="tag-fotos">📷 ' + totalFotos + '</span>' : '';
+        let msg = encodeURIComponent('Hola Katy Store! ✨ Me interesa:\n*' + p.nombre + '* (Cód: ' + p.codigo + ')\nPrecio: L. ' + p.precio);
+        html += '<div class="card-cat">' + aviso + badgeFotos + '<img src="' + p.foto + '" onclick="abrirVisor(' + p.id + ')"><div style="padding:10px; flex:1; display:flex; flex-direction:column; justify-content:space-between;"><div><small style="color:#888; font-size:11px;">' + p.cat + '</small><div style="font-weight:bold; font-size:14px; margin:2px 0;">' + p.nombre + '</div></div><div><div style="color:#ff4d88; font-weight:bold; font-size:16px; margin-top:6px;">L. ' + p.precio + '</div><a href="https://wa.me' + miWhatsApp + '?text=' + msg + '" target="_blank" class="btn-wa">📲 Pedir</a></div></div></div>';
+      }
+      cont.innerHTML = html;
+    }
+
+    function abrirVisor(id) {
+      let p = inventario.find(item => item.id === id); if (!p) return;
+      galeriaVisor = p.fotos && p.fotos.length > 0 ? p.fotos : [p.foto];
+      indiceVisor = 0; escalaZoom = 1; actualizarVisor();
+      document.getElementById('visor-zoom').classList.add('abierto');
+    }
+    function actualizarVisor() {
+      let img = document.getElementById('visor-img');
+      img.src = galeriaVisor[indiceVisor]; img.style.transform = 'scale(' + escalaZoom + ')';
+      document.getElementById('visor-contador').innerText = (indiceVisor + 1) + ' / ' + galeriaVisor.length;
+    }
+    function cambiarFotoVisor(dir) {
+      indiceVisor += dir;
+      if (indiceVisor < 0) indiceVisor = galeriaVisor.length - 1;
+      if (indiceVisor >= galeriaVisor.length) indiceVisor = 0;
+      escalaZoom = 1; actualizarVisor();
+    }
+    function hacerZoom(delta) {
+      escalaZoom += delta; if (escalaZoom < 1) escalaZoom = 1; if (escalaZoom > 3) escalaZoom = 3;
+      document.getElementById('visor-img').style.transform = 'scale(' + escalaZoom + ')';
+    }
+    function cerrarVisor() { document.getElementById('visor-zoom').classList.remove('abierto'); }
+
+    function abrirCamara(idDestino) {
+      document.getElementById('modal-camara').classList.add('abierto');
+      let estado = document.getElementById('estado-camara');
+      let video = document.getElementById('video-camara');
+      estado.innerText = "Abriendo cámara trasera...";
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+        .then(function(stream) {
+          streamCamara = stream;
+          video.srcObject = stream;
+          estado.innerText = "Apunta al código de barras";
+          if ('BarcodeDetector' in window) {
+            let detector = new BarcodeDetector();
+            intervaloEscaner = setInterval(function() {
+              detector.detect(video).then(function(codigos) {
+                if (codigos.length > 0) {
+                  let leido = codigos[0].rawValue;
+                  document.getElementById(idDestino).value = leido;
+                  if (idDestino === 'buscador') mostrarInventario();
+                  if (idDestino === 'venta-buscar') { filtrarVenta(); document.getElementById('venta-cant').focus(); }
+                  if (idDestino === 'ent-buscar') { filtrarEntrada(); document.getElementById('ent-cant').focus(); }
+                  cerrarCamara();
+                }
+              }).catch(function() {});
+            }, 350);
+          }
+        })
+        .catch(function(err) { estado.innerText = "No se pudo abrir: " + err.message; });
+    }
+    function cerrarCamara() {
+      if (intervaloEscaner) { clearInterval(intervaloEscaner); intervaloEscaner = null; }
+      if (streamCamara) { streamCamara.getTracks().forEach(track => track.stop()); streamCamara = null; }
+      document.getElementById('modal-camara').classList.remove('abierto');
+    }
+
+    mostrarInventario();
   </script>
 </body>
 </html>
