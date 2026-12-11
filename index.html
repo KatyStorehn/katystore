@@ -198,18 +198,20 @@
 
   <button class="btn-flotante" onclick="abrirVenta()">+</button>
   <script>
-        const firebaseConfig = {
-      apiKey: "AIzaSyA9AZfajy3fNWIssimrs3mWS1zOFY5wtgA",
-      authDomain: "katy-store.firebaseapp.com",
-      projectId: "katy-store",
-      storageBucket: "katy-store.firebasestorage.app",
-      messagingSenderId: "111282187280",
-      appId: "1:111282187280:web:97ac5d556acef33ba22e95"
+        
+    var streamCamara = null, intervaloEscaner = null, inventario = [], historial = [], fotosActuales = [], galeriaVisor = [], indiceVisor = 0, escalaZoom = 1;
+
+    const firebaseConfig = {
+      apiKey: "PEGA_AQUI_TU_API_KEY",
+      authDomain: "PEGA_AQUI_TU_AUTH_DOMAIN",
+      projectId: "PEGA_AQUI_TU_PROJECT_ID",
+      storageBucket: "PEGA_AQUI_TU_STORAGE_BUCKET",
+      messagingSenderId: "PEGA_AQUI_TU_SENDER_ID",
+      appId: "PEGA_AQUI_TU_APP_ID"
     };
     firebase.initializeApp(firebaseConfig);
     const dbNube = firebase.firestore();
 
-        // Escuchar productos en tiempo real desde la nube
     dbNube.collection("productos").orderBy("id", "desc").onSnapshot(function(snap) {
       inventario = [];
       snap.forEach(function(doc) { inventario.push(doc.data()); });
@@ -217,15 +219,12 @@
       if (document.getElementById('vista-cat').classList.contains('activa')) mostrarCatalogo();
     });
 
-    // Escuchar historial en tiempo real desde la nube
     dbNube.collection("historial").orderBy("id", "desc").limit(30).onSnapshot(function(snap) {
       historial = [];
       snap.forEach(function(doc) { historial.push(doc.data()); });
       if (document.getElementById('vista-mov').classList.contains('activa')) mostrarHistorial();
     });
 
-    let inventario = [], historial = [], fotosActuales = [], galeriaVisor = [], indiceVisor = 0, escalaZoom = 1, escaner = null;
-    
     function toggleMenu() {
       document.getElementById('menu').classList.toggle('abierto');
       document.getElementById('overlay').classList.toggle('activo');
@@ -247,9 +246,9 @@
         let img = new Image();
         img.onload = function() {
           let c = document.createElement('canvas');
-          c.width = 600; c.height = 600 * (img.height / img.width);
+          c.width = 420; c.height = 420 * (img.height / img.width);
           c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-          let dataUrl = c.toDataURL('image/jpeg', 0.85);
+          let dataUrl = c.toDataURL('image/jpeg', 0.75);
           fotosActuales.push(dataUrl);
           document.getElementById('preview-fotos').innerHTML += '<img src="' + dataUrl + '" style="width:55px;height:55px;object-fit:cover;border-radius:6px;border:1px solid #ff4d88;">';
           input.value = '';
@@ -259,7 +258,7 @@
       lector.readAsDataURL(archivo);
     }
 
-        function guardarProducto() {
+    function guardarProducto() {
       let nom = document.getElementById('f-nombre').value.trim();
       let pre = parseFloat(document.getElementById('f-precio').value);
       let stk = parseInt(document.getElementById('f-stock').value);
@@ -283,201 +282,6 @@
       document.getElementById('vista-inv').classList.add('activa');
     }
 
-    function mostrarInventario() {
-      let cont = document.getElementById('lista-productos');
-      let texto = document.getElementById('buscador').value.toLowerCase().trim();
-      let orden = document.getElementById('ordenar').value;
-      let lista = inventario.filter(p => p.nombre.toLowerCase().includes(texto) || p.cat.toLowerCase().includes(texto) || p.codigo.toLowerCase().includes(texto));
-      if (orden === 'caro') lista.sort((a, b) => b.precio - a.precio);
-      if (orden === 'barato') lista.sort((a, b) => a.precio - b.precio);
-      if (orden === 'poco') lista.sort((a, b) => a.stock - b.stock);
-      if (orden === 'mucho') lista.sort((a, b) => b.stock - a.stock);
-      let html = '';
-      for (let i = 0; i < lista.length; i++) {
-        let p = lista[i], colorStk = p.stock <= 3 ? 'color:#dc3545;font-weight:bold;' : '';
-        html += '<div class="item-prod"><img src="' + p.foto + '"><div style="flex:1"><b>' + p.nombre + '</b><br><small style="color:#666">' + p.cat + ' • Cód: ' + p.codigo + '</small><br><span style="color:#ff4d88;font-weight:bold">L. ' + p.precio + '</span> • <small style="' + colorStk + '">Stock: <b>' + p.stock + '</b></small></div><button type="button" onclick="abrirEditar(' + p.id + ')" style="border:none;background:#ffe4ec;color:#ff4d88;padding:8px 10px;border-radius:8px;font-size:16px;">✏️</button></div>';
-      }
-      cont.innerHTML = html || '<p style="text-align:center;color:#888;">No se encontraron productos.</p>';
-    }
-
-    function abrirEditar(id) {
-      let p = inventario.find(item => item.id === id); if (!p) return;
-      document.getElementById('edit-id').value = p.id; document.getElementById('edit-nombre').value = p.nombre;
-      document.getElementById('edit-costo').value = p.costo; document.getElementById('edit-precio').value = p.precio;
-      document.getElementById('edit-stock').value = p.stock; document.getElementById('modal-editar').classList.add('abierto');
-    }
-    function cerrarModal() { document.getElementById('modal-editar').classList.remove('abierto'); }
-    
-        function guardarEdicion() {
-      let id = parseInt(document.getElementById('edit-id').value);
-      let p = inventario.find(item => item.id === id);
-      if (p) {
-        dbNube.collection("productos").doc(String(id)).update({
-          nombre: document.getElementById('edit-nombre').value.trim() || p.nombre,
-          costo: parseFloat(document.getElementById('edit-costo').value) || 0,
-          precio: parseFloat(document.getElementById('edit-precio').value) || p.precio,
-          stock: parseInt(document.getElementById('edit-stock').value)
-        });
-      }
-      cerrarModal();
-    }
-
-    function eliminarProducto() {
-      let id = parseInt(document.getElementById('edit-id').value);
-      dbNube.collection("productos").doc(String(id)).delete();
-      cerrarModal();
-    }
-
-    function abrirVenta() { document.getElementById('venta-buscar').value = ''; filtrarVenta(); document.getElementById('venta-cant').value = 1; document.getElementById('venta-error').innerText = ''; document.getElementById('modal-venta').classList.add('abierto'); }
-    function filtrarVenta() {
-      let texto = document.getElementById('venta-buscar').value.toLowerCase().trim(), opciones = '';
-      for (let i = 0; i < inventario.length; i++) {
-        let p = inventario[i];
-        if (p.stock > 0 && (p.nombre.toLowerCase().includes(texto) || p.codigo.toLowerCase().includes(texto))) {
-          opciones += '<option value="' + p.id + '">' + p.nombre + ' [' + p.codigo + '] (Disp: ' + p.stock + ' - L.' + p.precio + ')</option>';
-        }
-      }
-      document.getElementById('venta-prod').innerHTML = opciones || '<option value="">Sin coincidencias</option>';
-    }
-    function cerrarVenta() { document.getElementById('modal-venta').classList.remove('abierto'); }
-       
-    function registrarVenta() {
-      let id = parseInt(document.getElementById('venta-prod').value);
-      let cant = parseInt(document.getElementById('venta-cant').value);
-      let p = inventario.find(item => item.id === id);
-      if (!p || isNaN(cant) || cant <= 0) return;
-      if (p.stock < cant) { document.getElementById('venta-error').innerText = 'Stock insuficiente (quedan ' + p.stock + ').'; return; }
-
-      let movId = Date.now();
-      dbNube.collection("productos").doc(String(id)).update({ stock: p.stock - cant });
-      dbNube.collection("historial").doc(String(movId)).set({
-        id: movId, tipo: 'Venta', prod: p.nombre, cod: p.codigo, cant: cant, fecha: new Date().toLocaleString()
-      });
-      cerrarVenta();
-    }
-
-    function filtrarEntrada() {
-      let texto = document.getElementById('ent-buscar').value.toLowerCase().trim(), opciones = '';
-      for (let i = 0; i < inventario.length; i++) {
-        let p = inventario[i];
-        if (p.nombre.toLowerCase().includes(texto) || p.codigo.toLowerCase().includes(texto)) {
-          opciones += '<option value="' + p.id + '">' + p.nombre + ' [' + p.codigo + '] (Actual: ' + p.stock + ')</option>';
-        }
-      }
-      document.getElementById('ent-prod').innerHTML = opciones || '<option value="">Sin productos</option>';
-    }
-        function registrarEntrada() {
-      let id = parseInt(document.getElementById('ent-prod').value);
-      let cant = parseInt(document.getElementById('ent-cant').value);
-      let p = inventario.find(item => item.id === id);
-      if (!p || isNaN(cant) || cant <= 0) return;
-
-      let movId = Date.now();
-      dbNube.collection("productos").doc(String(id)).update({ stock: p.stock + cant });
-      dbNube.collection("historial").doc(String(movId)).set({
-        id: movId, tipo: 'Entrada', prod: p.nombre, cod: p.codigo, cant: cant, fecha: new Date().toLocaleString()
-      });
-      document.getElementById('ent-cant').value = 1;
-    }
-
-    function mostrarHistorial() {
-      let cont = document.getElementById('lista-historial'), texto = document.getElementById('hist-buscar').value.toLowerCase().trim(), tipoFiltro = document.getElementById('hist-tipo').value;
-      let filtrados = historial.filter(h => (h.prod.toLowerCase().includes(texto) || h.fecha.toLowerCase().includes(texto) || (h.cod || '').toLowerCase().includes(texto)) && (tipoFiltro === 'Todos' || h.tipo === tipoFiltro));
-      if (filtrados.length === 0) { cont.innerHTML = '<p style="text-align:center;color:#888;">No hay movimientos.</p>'; return; }
-      let html = '';
-      for (let i = 0; i < filtrados.length && i < 30; i++) {
-        let h = filtrados[i], color = h.tipo === 'Entrada' ? '#198754' : '#ff4d88', signo = h.tipo === 'Entrada' ? '+' : '-';
-        html += '<div class="card" style="padding:10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;"><div><b>' + h.prod + (h.cod ? ' [' + h.cod + ']' : '') + '</b><br><small style="color:#666">' + h.fecha + '</small></div><b style="color:' + color + '; font-size:16px;">' + signo + h.cant + '</b></div>';
-      }
-      cont.innerHTML = html;
-    }
-
-    function mostrarCatalogo() {
-      let cont = document.getElementById('grid-catalogo'), texto = document.getElementById('cat-buscar').value.toLowerCase().trim(), catSel = document.getElementById('cat-filtro').value, orden = document.getElementById('cat-precio').value, miWhatsApp = '50400000000';
-      let disponibles = inventario.filter(p => p.stock > 0 && (p.nombre.toLowerCase().includes(texto) || p.codigo.toLowerCase().includes(texto)) && (catSel === 'Todas' || p.cat === catSel));
-      if (orden === 'menor') disponibles.sort((a, b) => a.precio - b.precio);
-      if (orden === 'mayor') disponibles.sort((a, b) => b.precio - a.precio);
-      if (disponibles.length === 0) { cont.innerHTML = '<p style="grid-column:1/-1; text-align:center; color:#888;">No hay productos disponibles.</p>'; return; }
-      let html = '';
-      for (let i = 0; i < disponibles.length; i++) {
-        let p = disponibles[i], totalFotos = p.fotos ? p.fotos.length : 1;
-        let aviso = p.stock <= 3 ? '<span class="tag-pocas">¡Quedan ' + p.stock + '!</span>' : '';
-        let badgeFotos = totalFotos > 1 ? '<span class="tag-fotos">📷 ' + totalFotos + '</span>' : '';
-        let msg = encodeURIComponent('Hola Katy Store! ✨ Me interesa:\n*' + p.nombre + '* (Cód: ' + p.codigo + ')\nPrecio: L. ' + p.precio);
-        html += '<div class="card-cat">' + aviso + badgeFotos + '<img src="' + p.foto + '" onclick="abrirVisor(' + p.id + ')"><div style="padding:10px; flex:1; display:flex; flex-direction:column; justify-content:space-between;"><div><small style="color:#888; font-size:11px;">' + p.cat + '</small><div style="font-weight:bold; font-size:14px; margin:2px 0;">' + p.nombre + '</div></div><div><div style="color:#ff4d88; font-weight:bold; font-size:16px; margin-top:6px;">L. ' + p.precio + '</div><a href="https://wa.me' + miWhatsApp + '?text=' + msg + '" target="_blank" class="btn-wa">📲 Pedir</a></div></div></div>';
-      }
-      cont.innerHTML = html;
-    }
-
-    function abrirVisor(id) {
-      let p = inventario.find(item => item.id === id); if (!p) return;
-      galeriaVisor = p.fotos && p.fotos.length > 0 ? p.fotos : [p.foto];
-      indiceVisor = 0; escalaZoom = 1; actualizarVisor();
-      document.getElementById('visor-zoom').classList.add('abierto');
-    }
-    function actualizarVisor() {
-      let img = document.getElementById('visor-img');
-      img.src = galeriaVisor[indiceVisor]; img.style.transform = 'scale(' + escalaZoom + ')';
-      document.getElementById('visor-contador').innerText = (indiceVisor + 1) + ' / ' + galeriaVisor.length;
-    }
-    function cambiarFotoVisor(dir) {
-      indiceVisor += dir;
-      if (indiceVisor < 0) indiceVisor = galeriaVisor.length - 1;
-      if (indiceVisor >= galeriaVisor.length) indiceVisor = 0;
-      escalaZoom = 1; actualizarVisor();
-    }
-    function hacerZoom(delta) {
-      escalaZoom += delta; if (escalaZoom < 1) escalaZoom = 1; if (escalaZoom > 3) escalaZoom = 3;
-      document.getElementById('visor-img').style.transform = 'scale(' + escalaZoom + ')';
-    }
-    function cerrarVisor() { document.getElementById('visor-zoom').classList.remove('abierto'); }
-
-        let streamCamara = null;
-    let intervaloEscaner = null;
-
-    function abrirCamara(idDestino) {
-      document.getElementById('modal-camara').classList.add('abierto');
-      let estado = document.getElementById('estado-camara');
-      let video = document.getElementById('video-camara');
-      estado.innerText = "Abriendo cámara trasera...";
-
-      navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
-        .then(function(stream) {
-          streamCamara = stream;
-          video.srcObject = stream;
-          estado.innerText = "Apunta al código de barras";
-
-          if ('BarcodeDetector' in window) {
-            let detector = new BarcodeDetector();
-            intervaloEscaner = setInterval(function() {
-              detector.detect(video).then(function(codigos) {
-                if (codigos.length > 0) {
-                  let leido = codigos[0].rawValue;
-                  document.getElementById(idDestino).value = leido;
-                  if (idDestino === 'buscador') mostrarInventario();
-                  if (idDestino === 'venta-buscar') { filtrarVenta(); document.getElementById('venta-cant').focus(); }
-                  if (idDestino === 'ent-buscar') { filtrarEntrada(); document.getElementById('ent-cant').focus(); }
-                  cerrarCamara();
-                }
-              }).catch(function() {});
-            }, 350);
-          } else {
-            estado.innerText = "Cámara activa (tu navegador no soporta lectura automática).";
-          }
-        })
-        .catch(function(err) {
-          estado.innerText = "No se pudo abrir: " + err.message;
-        });
-    }
-
-    function cerrarCamara() {
-      if (intervaloEscaner) { clearInterval(intervaloEscaner); intervaloEscaner = null; }
-      if (streamCamara) {
-        streamCamara.getTracks().forEach(track => track.stop());
-        streamCamara = null;
-      }
-      document.getElementById('modal-camara').classList.remove('abierto');
-    }
 
   </script>
 </body>
