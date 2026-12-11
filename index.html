@@ -282,6 +282,88 @@
       document.getElementById('vista-inv').classList.add('activa');
     }
 
+    function mostrarInventario() {
+      let cont = document.getElementById('lista-productos');
+      let texto = document.getElementById('buscador').value.toLowerCase().trim();
+      let orden = document.getElementById('ordenar').value;
+      let lista = inventario.filter(p => p.nombre.toLowerCase().includes(texto) || p.cat.toLowerCase().includes(texto) || p.codigo.toLowerCase().includes(texto));
+      if (orden === 'caro') lista.sort((a, b) => b.precio - a.precio);
+      if (orden === 'barato') lista.sort((a, b) => a.precio - b.precio);
+      if (orden === 'poco') lista.sort((a, b) => a.stock - b.stock);
+      if (orden === 'mucho') lista.sort((a, b) => b.stock - a.stock);
+      let html = '';
+      for (let i = 0; i < lista.length; i++) {
+        let p = lista[i], colorStk = p.stock <= 3 ? 'color:#dc3545;font-weight:bold;' : '';
+        html += '<div class="item-prod"><img src="' + p.foto + '"><div style="flex:1"><b>' + p.nombre + '</b><br><small style="color:#666">' + p.cat + ' • Cód: ' + p.codigo + '</small><br><span style="color:#ff4d88;font-weight:bold">L. ' + p.precio + '</span> • <small style="' + colorStk + '">Stock: <b>' + p.stock + '</b></small></div><button type="button" onclick="abrirEditar(' + p.id + ')" style="border:none;background:#ffe4ec;color:#ff4d88;padding:8px 10px;border-radius:8px;font-size:16px;">✏️</button></div>';
+      }
+      cont.innerHTML = html || '<p style="text-align:center;color:#888;">No se encontraron productos.</p>';
+    }
+
+    function abrirEditar(id) {
+      let p = inventario.find(item => item.id === id); if (!p) return;
+      document.getElementById('edit-id').value = p.id; document.getElementById('edit-nombre').value = p.nombre;
+      document.getElementById('edit-costo').value = p.costo; document.getElementById('edit-precio').value = p.precio;
+      document.getElementById('edit-stock').value = p.stock; document.getElementById('modal-editar').classList.add('abierto');
+    }
+    function cerrarModal() { document.getElementById('modal-editar').classList.remove('abierto'); }
+    function guardarEdicion() {
+      let id = parseInt(document.getElementById('edit-id').value), p = inventario.find(item => item.id === id);
+      if (p) {
+        dbNube.collection("productos").doc(String(id)).update({
+          nombre: document.getElementById('edit-nombre').value.trim() || p.nombre,
+          costo: parseFloat(document.getElementById('edit-costo').value) || 0,
+          precio: parseFloat(document.getElementById('edit-precio').value) || p.precio,
+          stock: parseInt(document.getElementById('edit-stock').value)
+        });
+      }
+      cerrarModal();
+    }
+    function eliminarProducto() {
+      let id = parseInt(document.getElementById('edit-id').value);
+      dbNube.collection("productos").doc(String(id)).delete();
+      cerrarModal();
+    }
+
+    function abrirVenta() { document.getElementById('venta-buscar').value = ''; filtrarVenta(); document.getElementById('venta-cant').value = 1; document.getElementById('venta-error').innerText = ''; document.getElementById('modal-venta').classList.add('abierto'); }
+    function filtrarVenta() {
+      let texto = document.getElementById('venta-buscar').value.toLowerCase().trim(), opciones = '';
+      for (let i = 0; i < inventario.length; i++) {
+        let p = inventario[i];
+        if (p.stock > 0 && (p.nombre.toLowerCase().includes(texto) || p.codigo.toLowerCase().includes(texto))) {
+          opciones += '<option value="' + p.id + '">' + p.nombre + ' [' + p.codigo + '] (Disp: ' + p.stock + ' - L.' + p.precio + ')</option>';
+        }
+      }
+      document.getElementById('venta-prod').innerHTML = opciones || '<option value="">Sin coincidencias</option>';
+    }
+    function cerrarVenta() { document.getElementById('modal-venta').classList.remove('abierto'); }
+    function registrarVenta() {
+      let id = parseInt(document.getElementById('venta-prod').value), cant = parseInt(document.getElementById('venta-cant').value), p = inventario.find(item => item.id === id);
+      if (!p || isNaN(cant) || cant <= 0) return;
+      if (p.stock < cant) { document.getElementById('venta-error').innerText = 'Stock insuficiente (quedan ' + p.stock + ').'; return; }
+      let movId = Date.now();
+      dbNube.collection("productos").doc(String(id)).update({ stock: p.stock - cant });
+      dbNube.collection("historial").doc(String(movId)).set({ id: movId, tipo: 'Venta', prod: p.nombre, cod: p.codigo, cant: cant, fecha: new Date().toLocaleString() });
+      cerrarVenta();
+    }
+
+    function filtrarEntrada() {
+      let texto = document.getElementById('ent-buscar').value.toLowerCase().trim(), opciones = '';
+      for (let i = 0; i < inventario.length; i++) {
+        let p = inventario[i];
+        if (p.nombre.toLowerCase().includes(texto) || p.codigo.toLowerCase().includes(texto)) {
+          opciones += '<option value="' + p.id + '">' + p.nombre + ' [' + p.codigo + '] (Actual: ' + p.stock + ')</option>';
+        }
+      }
+      document.getElementById('ent-prod').innerHTML = opciones || '<option value="">Sin productos</option>';
+    }
+    function registrarEntrada() {
+      let id = parseInt(document.getElementById('ent-prod').value), cant = parseInt(document.getElementById('ent-cant').value), p = inventario.find(item => item.id === id);
+      if (!p || isNaN(cant) || cant <= 0) return;
+      let movId = Date.now();
+      dbNube.collection("productos").doc(String(id)).update({ stock: p.stock + cant });
+      dbNube.collection("historial").doc(String(movId)).set({ id: movId, tipo: 'Entrada', prod: p.nombre, cod: p.codigo, cant: cant, fecha: new Date().toLocaleString() });
+      document.getElementById('ent-cant').value = 1;
+    }
 
   </script>
 </body>
