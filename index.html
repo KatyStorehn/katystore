@@ -344,14 +344,20 @@
       document.getElementById('venta-prod').innerHTML = opciones || '<option value="">Sin coincidencias</option>';
     }
     function cerrarVenta() { document.getElementById('modal-venta').classList.remove('abierto'); }
+       
     function registrarVenta() {
-      let id = parseInt(document.getElementById('venta-prod').value), cant = parseInt(document.getElementById('venta-cant').value), p = inventario.find(item => item.id === id);
+      let id = parseInt(document.getElementById('venta-prod').value);
+      let cant = parseInt(document.getElementById('venta-cant').value);
+      let p = inventario.find(item => item.id === id);
       if (!p || isNaN(cant) || cant <= 0) return;
       if (p.stock < cant) { document.getElementById('venta-error').innerText = 'Stock insuficiente (quedan ' + p.stock + ').'; return; }
-      p.stock -= cant;
-      historial.unshift({ tipo: 'Venta', prod: p.nombre, cod: p.codigo, cant: cant, fecha: new Date().toLocaleString() });
-      try { localStorage.setItem('katy_inv', JSON.stringify(inventario)); localStorage.setItem('katy_hist', JSON.stringify(historial)); } catch(e) {}
-      cerrarVenta(); mostrarInventario();
+
+      let movId = Date.now();
+      dbNube.collection("productos").doc(String(id)).update({ stock: p.stock - cant });
+      dbNube.collection("historial").doc(String(movId)).set({
+        id: movId, tipo: 'Venta', prod: p.nombre, cod: p.codigo, cant: cant, fecha: new Date().toLocaleString()
+      });
+      cerrarVenta();
     }
 
     function filtrarEntrada() {
