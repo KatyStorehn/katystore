@@ -311,23 +311,27 @@
       document.getElementById('edit-stock').value = p.stock; document.getElementById('modal-editar').classList.add('abierto');
     }
     function cerrarModal() { document.getElementById('modal-editar').classList.remove('abierto'); }
-    function guardarEdicion() {
-      let id = parseInt(document.getElementById('edit-id').value), p = inventario.find(item => item.id === id);
+    
+        function guardarEdicion() {
+      let id = parseInt(document.getElementById('edit-id').value);
+      let p = inventario.find(item => item.id === id);
       if (p) {
-        p.nombre = document.getElementById('edit-nombre').value.trim() || p.nombre;
-        p.costo = parseFloat(document.getElementById('edit-costo').value) || 0;
-        p.precio = parseFloat(document.getElementById('edit-precio').value) || p.precio;
-        p.stock = parseInt(document.getElementById('edit-stock').value);
-        try { localStorage.setItem('katy_inv', JSON.stringify(inventario)); } catch(e) {}
+        dbNube.collection("productos").doc(String(id)).update({
+          nombre: document.getElementById('edit-nombre').value.trim() || p.nombre,
+          costo: parseFloat(document.getElementById('edit-costo').value) || 0,
+          precio: parseFloat(document.getElementById('edit-precio').value) || p.precio,
+          stock: parseInt(document.getElementById('edit-stock').value)
+        });
       }
-      cerrarModal(); mostrarInventario();
+      cerrarModal();
     }
+
     function eliminarProducto() {
       let id = parseInt(document.getElementById('edit-id').value);
-      inventario = inventario.filter(item => item.id !== id);
-      try { localStorage.setItem('katy_inv', JSON.stringify(inventario)); } catch(e) {}
-      cerrarModal(); mostrarInventario();
+      dbNube.collection("productos").doc(String(id)).delete();
+      cerrarModal();
     }
+
     function abrirVenta() { document.getElementById('venta-buscar').value = ''; filtrarVenta(); document.getElementById('venta-cant').value = 1; document.getElementById('venta-error').innerText = ''; document.getElementById('modal-venta').classList.add('abierto'); }
     function filtrarVenta() {
       let texto = document.getElementById('venta-buscar').value.toLowerCase().trim(), opciones = '';
