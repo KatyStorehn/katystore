@@ -44,11 +44,12 @@
   .visor-controles { display: flex; gap: 12px; margin-top: 15px; }
   .visor-controles button { background: #ff4d88; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-size: 16px; font-weight: bold; }
 </style>
-  <script src="https://gstatic.com"></script>
-<script src="https://gstatic.com"></script>
 
   <link rel="manifest" href="manifest.json">
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+<script src="https://gstatic.com"></script>
+<script src="https://gstatic.com"></script>
+
 </head>
 <body>
   <header>
@@ -207,7 +208,7 @@
       projectId: "katy-store",
       storageBucket: "katy-store.firebasestorage.app",
       messagingSenderId: "111282187280",
-      appId: "1:111282187280:web:97ac5d556acef33ba22e95"
+      appId: "1:111282187280:web:97ac5d556acef33ba22e95",
     };
     firebase.initializeApp(firebaseConfig);
     const dbNube = firebase.firestore();
