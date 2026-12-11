@@ -370,14 +370,20 @@
       }
       document.getElementById('ent-prod').innerHTML = opciones || '<option value="">Sin productos</option>';
     }
-    function registrarEntrada() {
-      let id = parseInt(document.getElementById('ent-prod').value), cant = parseInt(document.getElementById('ent-cant').value), p = inventario.find(item => item.id === id);
+        function registrarEntrada() {
+      let id = parseInt(document.getElementById('ent-prod').value);
+      let cant = parseInt(document.getElementById('ent-cant').value);
+      let p = inventario.find(item => item.id === id);
       if (!p || isNaN(cant) || cant <= 0) return;
-      p.stock += cant;
-      historial.unshift({ tipo: 'Entrada', prod: p.nombre, cod: p.codigo, cant: cant, fecha: new Date().toLocaleString() });
-      try { localStorage.setItem('katy_inv', JSON.stringify(inventario)); localStorage.setItem('katy_hist', JSON.stringify(historial)); } catch(e) {}
-      document.getElementById('ent-cant').value = 1; filtrarEntrada(); mostrarHistorial(); mostrarInventario();
+
+      let movId = Date.now();
+      dbNube.collection("productos").doc(String(id)).update({ stock: p.stock + cant });
+      dbNube.collection("historial").doc(String(movId)).set({
+        id: movId, tipo: 'Entrada', prod: p.nombre, cod: p.codigo, cant: cant, fecha: new Date().toLocaleString()
+      });
+      document.getElementById('ent-cant').value = 1;
     }
+
     function mostrarHistorial() {
       let cont = document.getElementById('lista-historial'), texto = document.getElementById('hist-buscar').value.toLowerCase().trim(), tipoFiltro = document.getElementById('hist-tipo').value;
       let filtrados = historial.filter(h => (h.prod.toLowerCase().includes(texto) || h.fecha.toLowerCase().includes(texto) || (h.cod || '').toLowerCase().includes(texto)) && (tipoFiltro === 'Todos' || h.tipo === tipoFiltro));
