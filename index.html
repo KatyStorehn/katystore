@@ -438,4 +438,130 @@
       <button class="btn btn-sec" onclick="detenerEscaner()">Cancelar</button>
     </div>
   </div>
+    // --- PROCESAR Y COMPRIMIR FOTOS ---
+    function procesarFotos(input) {
+      fotosTemp = [];
+      for (let i = 0; i < 4; i++) document.getElementById("slot" + i).innerHTML = "+";
+      Array.from(input.files).slice(0, 4).forEach((file, idx) => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const maxW = 600;
+            const scale = maxW / img.width;
+            canvas.width = maxW; canvas.height = img.height * scale;
+            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+            fotosTemp.push(dataUrl);
+            document.getElementById("slot" + idx).innerHTML = `<img src="${dataUrl}">`;
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function guardarProducto() {
+      const codigo = document.getElementById("newCod").value.trim();
+      const nombre = document.getElementById("newNom").value.trim();
+      const categoria = document.getElementById("newCat").value;
+      const costo = Number(document.getElementById("newCosto").value) || 0;
+      const precio = Number(document.getElementById("newPrecio").value);
+      const stock = Number(document.getElementById("newStock").value);
+      if (!nombre || !precio || isNaN(stock)) return alert("Completa los campos obligatorios (*)");
+
+      db.collection("productos").add({ codigo, nombre, categoria, costo, precio, stock, fotos: fotosTemp, fecha: Date.now() })
+        .then(() => {
+          alert("✅ Producto guardado");
+          ["newCod","newNom","newCosto","newPrecio","newStock"].forEach(id => document.getElementById(id).value = "");
+          fotosTemp = [];
+          for (let i = 0; i < 4; i++) document.getElementById("slot" + i).innerHTML = "+";
+          verSeccion("secInventario");
+        }).catch(err => alert("Error al guardar: " + err.message));
+    }
+
+    // --- INVENTARIO Y EDICIÓN ---
+    function renderInventario() {
+      const q = document.getElementById("busqInv").value.toLowerCase();
+      const fil = document.getElementById("filtroInv").value;
+      let lista = productos.filter(p => p.nombre.toLowerCase().includes(q) || (p.codigo && p.codigo.toLowerCase().includes(q)));
+      if (fil === "bajo") lista = lista.filter(p => p.stock <= 3);
+      if (fil === "mayorStock") lista.sort((a, b) => b.stock - a.stock);
+      if (fil === "caro") lista.sort((a, b) => b.precio - a.precio);
+      if (fil === "barato") lista.sort((a, b) => a.precio - b.precio);
+
+      document.getElementById("listaInventario").innerHTML = lista.map(p => `
+        <div class="card row ${p.stock <= 3 ? 'stock-low' : ''}" style="justify-content:space-between;">
+          <div>
+            <strong>${p.nombre}</strong> <small style="color:#777;">(${p.categoria})</small><br>
+            <small>Costo: L.${Number(p.costo||0).toFixed(2)} | Venta: <b>L.${Number(p.precio).toFixed(2)}</b></small><br>
+            <small>Stock: <b>${p.stock} uds</b> ${p.codigo ? '| Cód: ' + p.codigo : ''}</small>
+          </div>
+          <button class="btn btn-sm btn-sec" onclick="abrirEditar('${p.id}')">✏️</button>
+        </div>`).join("");
+    }
+
+    function abrirEditar(id) {
+      const p = productos.find(x => x.id === id);
+      document.getElementById("editId").value = p.id;
+      document.getElementById("editNom").value = p.nombre;
+      document.getElementById("editCat").value = p.categoria;
+      document.getElementById("editCosto").value = p.costo || 0;
+      document.getElementById("editPrecio").value = p.precio;
+      document.getElementById("editStock").value = p.stock;
+      abrirModal("modalEditar");
+    }
+
+    function guardarEdicion() {
+      const id = document.getElementById("editId").value;
+      db.collection("productos").doc(id).update({
+        nombre: document.getElementById("editNom").value.trim(),
+        categoria: document.getElementById("editCat").value,
+        costo: Number(document.getElementById("editCosto").value) || 0,
+        precio: Number(document.getElementById("editPrecio").value),
+        stock: Number(document.getElementById("editStock").value)
+      }).then(() => cerrarModal("modalEditar"));
+    }
+
+    function borrarProducto() {
+      if (confirm("¿Eliminar este producto permanentemente?")) {
+        db.collection("productos").doc(document.getElementById("editId").value).delete().then(() => cerrarModal("modalEditar"));
+      }
+    }
+
+    // --- ENTRADAS Y VENTAS MULTI-PRODUCTO ---
+    function filtrarSelectEntrada() {
+      const q = document.getElementById("entBuscar").value.toLowerCase();
+      const lista = productos.filter(p => p.nombre.toLowerCase().includes(q) || (p.codigo && p.codigo.toLowerCase().includes(q)));
+      document.getElementById("entProdSelect").innerHTML = lista.map(p => `<option value="${p.id}">${p.nombre} (Stock: ${p.stock})</option>`).join("");
+    }
+
+    function registrarEntrada() {
+      const id = document.getElementById("entProdSelect").value;
+      const cant = Number(document.getElementById("entCant").value);
+      const p = productos.find(x => x.id === id);
+      if (!p || cant <= 0) return alert("Selecciona un producto y cantidad válida.");
+      db.collection("productos").doc(id).update({ stock: p.stock + cant });
+      db.collection("movimientos").add({ tipo: "entrada", prodId: p.id, nombre: p.nombre, cant, precioUnit: p.costo || 0, ganancia: 0, fecha: Date.now() });
+      alert("✅ Entrada registrada");
+      document.getElementById("entCant").value = 1;
+    }
+
+    function abrirVentaMulti() { itemsVenta = []; renderItemsVenta(); filtrarVentaSelect(); abrirModal("modalVenta"); }
+    function filtrarVentaSelect() {
+      const q = document.getElementById("ventaBuscar").value.toLowerCase();
+      const lista = productos.filter(p => p.stock > 0 && (p.nombre.toLowerCase().includes(q) || (p.codigo && p.codigo.toLowerCase().includes(q))));
+      document.getElementById("ventaSelect").innerHTML = lista.map(p => `<option value="${p.id}">${p.nombre} (Disp: ${p.stock}) - L.${p.precio}</option>`).join("");
+    }
+
+    function agregarItemVenta() {
+      const id = document.getElementById("ventaSelect").value;
+      const p = productos.find(x => x.id === id);
+      if (!p) return;
+      const ex = itemsVenta.find(x => x.id === id);
+      if (ex) { if (ex.cant < p.stock) ex.cant++; else alert("Stock máximo alcanzado"); }
+      else itemsVenta.push({ id: p.id, nombre: p.nombre, costo: Number(p.costo||0), precio: Number(p.precio), cant: 1, max: p.stock });
+      renderItemsVenta();
+    }
 
