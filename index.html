@@ -196,3 +196,90 @@
 
     <button id="fabVenta" class="fab" onclick="abrirVentaMulti()">+</button>
   </div>
+  <!-- MODAL 1: VENTA MULTI-PRODUCTO (CAJA) -->
+  <div id="modalVenta" class="modal">
+    <div class="modal-box">
+      <h3>💰 Nueva Venta (Varios Artículos)</h3><br>
+      <div class="row">
+        <input type="text" id="ventaBuscar" placeholder="Buscar o escanear artículo..." oninput="filtrarVentaSelect()">
+        <button class="btn btn-sm" style="margin-bottom:10px;" onclick="iniciarEscaner('ventaBuscar')">📷</button>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <select id="ventaSelect" style="margin-bottom:0;"></select>
+        <button class="btn btn-sm" onclick="agregarItemVenta()">➕ Añadir</button>
+      </div>
+      <div id="listaItemsVenta" style="max-height:220px; overflow-y:auto; margin-bottom:10px;"></div>
+      <div style="text-align:right; font-size:18px; font-weight:bold; color:var(--rosa-oscuro); margin-bottom:12px;">
+        Total a Cobrar: <span id="ventaTotal">L. 0.00</span>
+      </div>
+      <div class="row">
+        <button class="btn" onclick="confirmarVentaMulti()">✅ Cobrar Venta</button>
+        <button class="btn btn-sec" onclick="cerrarModal('modalVenta')">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: CARRITO DEL CLIENTE (WHATSAPP) -->
+  <div id="modalCarrito" class="modal">
+    <div class="modal-box">
+      <h3>🛒 Tu Carrito de Compras</h3><br>
+      <div id="listaCarrito" style="max-height:250px; overflow-y:auto; margin-bottom:12px;"></div>
+      <div style="text-align:right; font-size:18px; font-weight:bold; color:var(--rosa-oscuro); margin-bottom:12px;">
+        Total Estimado: <span id="cartTotal">L. 0.00</span>
+      </div>
+      <button class="btn" style="background:#25D366; margin-bottom:8px;" onclick="enviarPedidoWhatsApp()">📲 Enviar Pedido por WhatsApp</button>
+      <button class="btn btn-sec" onclick="cerrarModal('modalCarrito')">Seguir viendo</button>
+    </div>
+  </div>
+
+  <!-- MODAL 3: EDITAR PRODUCTO -->
+  <div id="modalEditar" class="modal">
+    <div class="modal-box">
+      <h3>✏️ Editar Producto</h3><br>
+      <input type="hidden" id="editId">
+      <input type="text" id="editNom" placeholder="Nombre">
+      <select id="editCat">
+        <option value="Ropa">Ropa</option><option value="Calzado">Calzado</option>
+        <option value="Maquillaje">Maquillaje</option><option value="Skincare">Skincare</option>
+        <option value="Cabello">Cabello</option><option value="Joyería">Joyería</option>
+        <option value="Útiles">Útiles</option><option value="Varios">Varios</option>
+      </select>
+      <div class="row">
+        <input type="number" id="editCosto" placeholder="Costo (L.)">
+        <input type="number" id="editPrecio" placeholder="Precio Venta (L.)">
+      </div>
+      <input type="number" id="editStock" placeholder="Stock actual">
+      <div class="row">
+        <button class="btn" onclick="guardarEdicion()">Guardar</button>
+        <button class="btn" style="background:#d32f2f;" onclick="borrarProducto()">Borrar</button>
+        <button class="btn btn-sec" onclick="cerrarModal('modalEditar')">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: VISOR DE FOTOS CON ZOOM -->
+  <div id="modalVisor" class="modal">
+    <div class="modal-box" style="text-align:center;">
+      <div style="overflow:auto; max-height:60vh; margin-bottom:10px;">
+        <img id="visorImg" src="" style="max-width:100%; transition:0.2s; transform-origin:center;">
+      </div>
+      <p id="visorContador" style="font-size:13px; margin-bottom:8px;">1 / 1</p>
+      <div class="row" style="justify-content:center; margin-bottom:10px;">
+        <button class="btn btn-sm btn-sec" onclick="cambiarFotoVisor(-1)">◀</button>
+        <button class="btn btn-sm btn-sec" onclick="zoomVisor(-0.25)">🔍 -</button>
+        <button class="btn btn-sm btn-sec" onclick="zoomVisor(0.25)">🔍 +</button>
+        <button class="btn btn-sm btn-sec" onclick="cambiarFotoVisor(1)">▶</button>
+      </div>
+      <button class="btn" onclick="cerrarModal('modalVisor')">✕ Cerrar</button>
+    </div>
+  </div>
+
+  <!-- MODAL 5: ESCÁNER DE CÁMARA -->
+  <div id="modalEscaner" class="modal">
+    <div class="modal-box" style="text-align:center;">
+      <h3>📷 Escanear Código</h3><br>
+      <div id="reader" style="width:100%; border-radius:10px; overflow:hidden;"></div><br>
+      <button class="btn btn-sec" onclick="detenerEscaner()">Cancelar</button>
+    </div>
+  </div>
+
