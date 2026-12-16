@@ -564,4 +564,120 @@
       else itemsVenta.push({ id: p.id, nombre: p.nombre, costo: Number(p.costo||0), precio: Number(p.precio), cant: 1, max: p.stock });
       renderItemsVenta();
     }
+    function renderItemsVenta() {
+      let total = 0;
+      document.getElementById("listaItemsVenta").innerHTML = itemsVenta.map((it, i) => {
+        total += it.precio * it.cant;
+        return `<div class="card" style="padding:8px; margin-bottom:8px;">
+          <div class="row" style="justify-content:space-between;">
+            <strong>${it.nombre}</strong>
+            <button onclick="itemsVenta.splice(${i},1);renderItemsVenta()" style="border:none;background:none;color:red;font-weight:bold;">✕</button>
+          </div>
+          <div class="row" style="margin-top:6px;">
+            <small>Cant:</small>
+            <input type="number" value="${it.cant}" min="1" max="${it.max}" style="width:65px;margin:0;padding:5px;" onchange="itemsVenta[${i}].cant=Math.min(${it.max},Math.max(1,Number(this.value)));renderItemsVenta()">
+            <small>Precio L.:</small>
+            <input type="number" value="${it.precio}" style="width:85px;margin:0;padding:5px;" onchange="itemsVenta[${i}].precio=Number(this.value);renderItemsVenta()">
+          </div>
+        </div>`;
+      }).join("");
+      document.getElementById("ventaTotal").innerText = "L. " + total.toFixed(2);
+    }
+
+    function confirmarVentaMulti() {
+      if (!itemsVenta.length) return alert("Añade al menos un producto.");
+      const batch = db.batch();
+      const ahora = Date.now();
+      itemsVenta.forEach(it => {
+        const p = productos.find(x => x.id === it.id);
+        batch.update(db.collection("productos").doc(it.id), { stock: p.stock - it.cant });
+        const ganancia = (it.precio - it.costo) * it.cant;
+        batch.set(db.collection("movimientos").doc(), { tipo: "venta", prodId: it.id, nombre: it.nombre, cant: it.cant, precioUnit: it.precio, ganancia, fecha: ahora });
+      });
+      batch.commit().then(() => { alert("✅ Venta registrada con éxito"); cerrarModal("modalVenta"); });
+    }
+
+    // --- ADMINISTRAR, GANANCIAS Y EXCEL ---
+    function iniciarEscuchaMovimientos() {
+      db.collection("movimientos").orderBy("fecha", "desc").onSnapshot(snap => {
+        movimientos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        calcularGanancias();
+        renderMovimientos();
+      });
+    }
+
+    function calcularGanancias() {
+      const ahora = new Date();
+      const inicioHoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate()).getTime();
+      const inicioSemana = inicioHoy - (ahora.getDay() * 86400000);
+      const inicioMes = new Date(ahora.getFullYear(), ahora.getMonth(), 1).getTime();
+      let hoy = 0, sem = 0, mes = 0;
+
+      movimientos.filter(m => m.tipo === "venta").forEach(m => {
+        const g = Number(m.ganancia || 0);
+        if (m.fecha >= inicioHoy) hoy += g;
+        if (m.fecha >= inicioSemana) sem += g;
+        if (m.fecha >= inicioMes) mes += g;
+      });
+      document.getElementById("ganHoy").innerText = "L. " + hoy.toFixed(2);
+      document.getElementById("ganSemana").innerText = "L. " + sem.toFixed(2);
+      document.getElementById("ganMes").innerText = "L. " + mes.toFixed(2);
+    }
+
+    function renderMovimientos() {
+      const q = document.getElementById("busqMov").value.toLowerCase();
+      const tipo = document.getElementById("tipoMov").value;
+      const lista = movimientos.filter(m => (tipo === "todos" || m.tipo === tipo) && m.nombre.toLowerCase().includes(q));
+      document.getElementById("listaMovimientos").innerHTML = lista.map(m => `
+        <div style="border-bottom:1px solid #eee; padding:8px 0; font-size:14px;">
+          <strong>${m.tipo === 'venta' ? '➖ Venta' : '➕ Entrada'}:</strong> ${m.nombre} (${m.cant} uds)<br>
+          <small style="color:#666;">${new Date(m.fecha).toLocaleString()} | L.${Number(m.precioUnit).toFixed(2)} c/u ${m.tipo === 'venta' ? '| Ganancia: L.' + Number(m.ganancia||0).toFixed(2) : ''}</small>
+        </div>`).join("");
+    }
+
+    function exportarCSV() {
+      let csv = "Fecha,Tipo,Producto,Cantidad,PrecioUnitario,Ganancia\n";
+      movimientos.forEach(m => {
+        csv += `"${new Date(m.fecha).toLocaleString()}","${m.tipo}","${m.nombre}",${m.cant},${m.precioUnit},${m.ganancia||0}\n`;
+      });
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "Reporte_KatyStore.csv";
+      a.click();
+    }
+
+    // --- VISOR DE FOTOS Y ESCÁNER ---
+    function abrirVisor(id) {
+      const p = productos.find(x => x.id === id);
+      visorFotos = (p.fotos && p.fotos.length) ? p.fotos : ["icon.png"];
+      visorIdx = 0; visorZoom = 1;
+      actualizarVisor(); abrirModal("modalVisor");
+    }
+    function actualizarVisor() {
+      const img = document.getElementById("visorImg");
+      img.src = visorFotos[visorIdx]; img.style.transform = `scale(${visorZoom})`;
+      document.getElementById("visorContador").innerText = `${visorIdx + 1} / ${visorFotos.length}`;
+    }
+    function cambiarFotoVisor(d) { visorIdx = (visorIdx + d + visorFotos.length) % visorFotos.length; visorZoom = 1; actualizarVisor(); }
+    function zoomVisor(d) { visorZoom = Math.min(3, Math.max(1, visorZoom + d)); actualizarVisor(); }
+
+    function iniciarEscaner(inputId) {
+      destinoScan = inputId;
+      abrirModal("modalEscaner");
+      html5Qr = new Html5Qrcode("reader");
+      html5Qr.start({ facingMode: "environment" }, { fps: 10, qrbox: 220 }, code => {
+        const inp = document.getElementById(destinoScan);
+        inp.value = code;
+        inp.dispatchEvent(new Event("input"));
+        detenerEscaner();
+      }).catch(() => { alert("No se pudo acceder a la cámara"); detenerEscaner(); });
+    }
+    function detenerEscaner() {
+      if (html5Qr) { html5Qr.stop().then(() => { html5Qr.clear(); html5Qr = null; }).catch(() => {}); }
+      cerrarModal("modalEscaner");
+    }
+  </script>
+</body>
+</html>
 
