@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ff4d88">
+  <meta name="description" content="Catálogo e inventario de Katy Store">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.png">
+  <title>Katy Store</title>
+  <style>
+    :root{--pink:#ff4d88;--light:#ffe4ec;--ink:#33242a;--muted:#806d74;--line:#f1dce3;--bg:#fff8fa;--green:#16834b;--red:#b83245;--shadow:0 8px 28px #63283b14}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:11px;padding:10px 13px;background:var(--pink);color:white;font-weight:650}button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#fff;color:var(--ink);border:1px solid var(--line)}.green{background:var(--green)}.danger{background:#fff0f1;color:var(--red);border:1px solid #f5cbd0}.small{padding:7px 9px;font-size:13px}.muted{color:var(--muted)}.hidden{display:none!important}
+    header{height:60px;background:white;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 14px;position:sticky;top:0;z-index:5}header strong{font-size:20px;color:var(--pink)}.header-actions{display:flex;gap:8px;align-items:center}
+    .shell{display:flex;min-height:calc(100vh - 60px)}aside{width:230px;background:white;border-right:1px solid var(--line);padding:15px;flex-shrink:0}aside button{display:block;width:100%;text-align:left;margin:4px 0;background:white;color:var(--ink)}aside button.active,aside button:hover{background:var(--light);color:#b52e5d}main{padding:18px;width:100%;max-width:1200px;margin:auto}.page-title{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:15px}.page-title h1{font-size:23px;margin:0}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.field{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:white;color:var(--ink);min-width:0}.field:focus{outline:2px solid #ff4d8840;border-color:var(--pink)}.toolbar .field{flex:1;min-width:145px}.chips{display:flex;gap:7px;overflow:auto;padding:4px 0 10px}.chip{white-space:nowrap;background:white;color:var(--muted);border:1px solid var(--line);font-size:13px}.chip.active{background:var(--light);border-color:var(--pink);color:#a82b57}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}.product{background:white;border:1px solid var(--line);border-radius:15px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}.product-photo{width:100%;aspect-ratio:1/1;object-fit:cover;background:#f8edf1;cursor:pointer}.product-info{padding:10px;display:flex;flex-direction:column;gap:6px;flex:1}.product-name{font-weight:650;line-height:1.25}.price{color:#c12f62;font-weight:800;font-size:17px}.product-info button{width:100%;margin-top:auto}.empty{padding:30px;text-align:center;color:var(--muted);background:white;border:1px dashed var(--line);border-radius:14px}
+    .login-wrap{min-height:calc(100vh - 60px);display:grid;place-items:center;padding:20px}.login-card{width:min(420px,100%);background:white;padding:25px;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}.brand-mark{width:60px;height:60px;border-radius:17px;background:var(--light);display:grid;place-items:center;font-size:30px;margin:0 auto 12px}.login-card h1{text-align:center;color:var(--pink);margin:5px}.login-card p{text-align:center;color:var(--muted)}.login-card label,.form-grid label{display:block;font-weight:650;font-size:13px;margin:12px 0 5px}.login-card button{width:100%;margin-top:15px}
+    .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;background:white;padding:15px;border:1px solid var(--line);border-radius:15px}.form-grid .wide{grid-column:1/-1}.form-grid label{margin:3px 0 5px}.photo-preview{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.photo-preview img{width:70px;height:70px;object-fit:cover;border-radius:9px;border:1px solid var(--line)}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:15px}.stat{background:white;border:1px solid var(--line);border-radius:14px;padding:14px}.stat span{display:block;color:var(--muted);font-size:13px}.stat strong{font-size:21px;color:#bd2e61}
+    .table-wrap{overflow:auto;background:white;border:1px solid var(--line);border-radius:13px}table{width:100%;border-collapse:collapse;min-width:600px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);font-size:13px}th{background:#fff0f4;color:#8c3b58}.low-stock{background:#fff0f1}.actions{display:flex;gap:5px;flex-wrap:wrap}.fab{position:fixed;right:19px;bottom:20px;width:58px;height:58px;border-radius:50%;font-size:29px;box-shadow:0 5px 20px #a52b5840;z-index:6;padding:0}
+    .modal-backdrop{position:fixed;inset:0;background:#24151bcc;z-index:20;display:grid;place-items:center;padding:14px}.modal{background:white;width:min(600px,100%);max-height:92vh;overflow:auto;border-radius:18px;padding:17px;box-shadow:0 15px 60px #0003}.modal.large{width:min(800px,100%)}.modal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.modal-head h2{margin:0;font-size:19px}.close{background:#f7edf0;color:var(--ink);padding:7px 11px}.modal-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:15px}.photo-view{width:100%;max-height:60vh;object-fit:contain;background:#211b1d;border-radius:10px}.viewer-controls{display:flex;justify-content:center;gap:8px;margin-top:10px}.cart-row,.sale-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.cart-row small{display:block;color:var(--muted)}.qty{display:flex;gap:5px;align-items:center}.qty button{padding:5px 9px}.total{font-size:20px;font-weight:800;text-align:right;margin-top:12px}.scanner{margin:12px 0}.scanner-box{width:100%;max-width:420px;margin:auto}.notice{padding:10px;border-radius:10px;background:#fff4d8;color:#765313;margin:10px 0}.error{color:var(--red);font-size:13px;min-height:18px}.success{color:var(--green)}
+    @media(max-width:700px){aside{position:fixed;z-index:10;top:60px;bottom:0;left:0;width:250px;transform:translateX(-105%);transition:transform .2s;box-shadow:var(--shadow)}aside.open{transform:translateX(0)}main{padding:13px}.stats{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.product-info{padding:8px}.product-name{font-size:13px}.price{font-size:16px}.page-title h1{font-size:20px}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="header-actions"><button id="menuBtn" class="secondary small hidden" aria-label="Abrir menú">☰</button><strong>Katy Store</strong></div>
+  <div class="header-actions"><span id="userLabel" class="muted"></span><button id="logoutBtn" class="secondary small hidden">Salir</button></div>
+</header>
+<div id="loginScreen" class="login-wrap hidden">
+  <section class="login-card">
+    <div class="brand-mark">🎀</div><h1>Katy Store</h1><p>Inicia sesión para administrar tu tienda</p>
+    <form id="loginForm"><label for="email">Correo electrónico</label><input class="field" id="email" type="email" autocomplete="username" required><label for="password">Contraseña</label><input class="field" id="password" type="password" autocomplete="current-password" required><div id="loginError" class="error"></div><button type="submit">Iniciar sesión</button></form>
+  </section>
+</div>
+<div id="appShell" class="shell hidden">
+  <aside id="sidebar">
+    <button data-page="catalog" class="active">🛍️ Catálogo</button>
+    <button data-page="inventory">📦 Inventario</button>
+    <button data-page="new">➕ Nuevo Producto</button>
+    <button data-page="entry">📥 Registrar Entrada</button>
+    <button data-page="profits">📊 Administrar y Ganancias</button>
+  </aside>
+  <main>
+    <section id="catalogPage">
+      <div class="page-title"><h1>Catálogo</h1><button id="shareCatalog" class="green">📲 Compartir Catálogo a Cliente</button></div>
+      <div class="toolbar"><input id="catalogSearch" class="field" placeholder="Buscar producto..."><select id="catalogSort" class="field" style="max-width:190px"><option value="recent">Recientes</option><option value="low">Menor precio</option><option value="high">Mayor precio</option></select></div>
+      <div id="categoryChips" class="chips"></div><div id="catalogGrid" class="grid"></div>
+    </section>
+    <section id="inventoryPage" class="hidden">
+      <div class="page-title"><h1>Inventario</h1><button id="inventoryScan" class="secondary">📷 Escanear</button></div>
+      <div class="toolbar"><input id="inventorySearch" class="field" placeholder="Nombre o código de barras"><select id="inventorySort" class="field"><option value="recent">Recientes</option><option value="low">Poco stock ≤ 3</option><option value="highstock">Mayor stock</option><option value="expensive">Más caro</option><option value="cheap">Más barato</option></select></div>
+      <div id="inventoryTable" class="table-wrap"></div><div id="inventoryScanner" class="scanner"></div>
+    </section>
+    <section id="newPage" class="hidden">
+      <div class="page-title"><h1 id="productFormTitle">Nuevo producto</h1></div>
+      <form id="productForm" class="form-grid">
+        <input type="hidden" id="editId">
+        <div class="wide"><label>Fotos (máximo 4)</label><input class="field" id="productPhotos" type="file" accept="image/*" multiple><div id="photoPreview" class="photo-preview"></div></div>
+        <div><label>Nombre</label><input class="field" id="pName" required maxlength="100"></div>
+        <div><label>Categoría</label><select class="field" id="pCategory" required></select></div>
+        <div><label>Código de barras</label><div class="toolbar"><input class="field" id="pBarcode"><button type="button" class="secondary" id="newScan">📷</button></div></div>
+        <div><label>Precio de costo (L.)</label><input class="field" id="pCost" type="number" min="0" step=".01" required></div>
+        <div><label>Precio de venta (L.)</label><input class="field" id="pPrice" type="number" min="0" step=".01" required></div>
+        <div><label>Stock inicial</label><input class="field" id="pStock" type="number" min="0" step="1" required value="0"></div>
+        <div class="wide"><div id="productError" class="error"></div><button type="submit">Guardar producto</button> <button type="button" id="cancelEdit" class="secondary hidden">Cancelar edición</button></div>
+      </form><div id="productScanner" class="scanner"></div>
+    </section>
+    <section id="entryPage" class="hidden">
+      <div class="page-title"><h1>Registrar entrada</h1><button id="entryScan" class="secondary">📷 Escanear</button></div>
+      <div class="form-grid"><div class="wide"><label>Producto</label><input id="entrySearch" class="field" list="productOptions" placeholder="Buscar nombre o código"><datalist id="productOptions"></datalist></div><div><label>Cantidad a sumar</label><input id="entryQty" class="field" type="number" min="1" step="1" value="1"></div><div style="align-self:end"><button id="saveEntry">Registrar entrada</button></div></div><div id="entryScanner" class="scanner"></div><div id="entryMessage" class="error"></div>
+    </section>
+    <section id="profitsPage" class="hidden">
+      <div class="page-title"><h1>Administrar y ganancias</h1><button id="exportCsv" class="secondary">⬇ Exportar movimientos CSV</button></div>
+      <div class="stats"><div class="stat"><span>Ganancia real · Hoy</span><strong id="profitToday">L. 0.00</strong></div><div class="stat"><span>Esta semana</span><strong id="profitWeek">L. 0.00</strong></div><div class="stat"><span>Este mes</span><strong id="profitMonth">L. 0.00</strong></div></div>
+      <div class="toolbar"><input id="movementSearch" class="field" placeholder="Buscar movimiento o producto"><select id="movementFilter" class="field"><option value="all">Todos</option><option value="venta">Solo ventas</option><option value="entrada">Solo entradas</option></select></div><div id="movementTable" class="table-wrap"></div>
+    </section>
+  </main>
+</div>
+<button id="quickSaleBtn" class="fab hidden" title="Venta rápida">+</button>
+<div id="modalRoot"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<script>
+/* 1) Pega aquí la configuración de tu proyecto Firebase. */
+const firebaseConfig = {
+  apiKey: "PEGA_AQUI_TU_API_KEY",
+  authDomain: "PEGA_AQUI.firebaseapp.com",
+  projectId: "PEGA_AQUI",
+  storageBucket: "PEGA_AQUI.appspot.com",
+  messagingSenderId: "PEGA_AQUI",
+  appId: "PEGA_AQUI"
+};
+
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const CATEGORIES = ["Ropa","Calzado","Maquillaje","Skincare","Cabello","Joyería","Útiles","Varios"];
+  const PUBLIC_MODE = new URLSearchParams(location.search).get("tienda") === "catalogo";
+  const money = n => "L. " + Number(n || 0).toLocaleString("es-HN",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  let auth, db, currentUser=null, products=[], movements=[], cart=new Map(), activeCategory="Todas", currentViewer=[], viewerIndex=0, viewerZoom=1, selectedFiles=[], existingPhotos=[], scanner=null, scannerTarget=null, activePage="catalog";
+  const isConfigured = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("PEGA_AQUI");
+  if (!isConfigured) {
+    $("loginScreen").classList.remove("hidden");
+    $("loginError").textContent = "Configura firebaseConfig en el código antes de usar la aplicación.";
+    $("loginForm").addEventListener("submit",e=>e.preventDefault());
+    if(PUBLIC_MODE){$("loginScreen").classList.add("hidden");$("appShell").classList.remove("hidden");$("appShell").innerHTML="<main><h2>Configura Firebase</h2><p>Agrega tus credenciales en firebaseConfig para cargar el catálogo.</p></main>";}
+    return;
+  }
+  firebase.initializeApp(firebaseConfig);
+  auth=firebase.auth(); db=firebase.firestore();
+  const productsRef=()=>db.collection("productos");
+  const publicRef=()=>db.collection("catalogo_publico");
+  const movesRef=()=>db.collection("movimientos");
+
+  function showPage(page){
+    activePage=page;
+    ["catalog","inventory","new","entry","profits"].forEach(p=>$(p+"Page").classList.toggle("hidden",p!==page));
+    document.querySelectorAll("aside button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+    $("sidebar").classList.remove("open");
+    if(page==="catalog") renderCatalog(); if(page==="inventory")renderInventory(); if(page==="profits")renderProfits();
+  }
+  function showLogin(){ $("loginScreen").classList.remove("hidden");$("appShell").classList.add("hidden");$("menuBtn").classList.add("hidden");$("logoutBtn").classList.add("hidden");$("quickSaleBtn").classList.add("hidden");$("userLabel").textContent=""; }
+  function showAdmin(user){currentUser=user;$("loginScreen").classList.add("hidden");$("appShell").classList.remove("hidden");$("menuBtn").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");$("quickSaleBtn").classList.remove("hidden");$("userLabel").textContent=user.email||"";loadAdminData();showPage("catalog");}
+  function showPublic(){ $("loginScreen").classList.add("hidden");$("appShell").classList.remove("hidden");$("sidebar").classList.add("hidden");$("menuBtn").classList.add("hidden");$("logoutBtn").classList.add("hidden");$("quickSaleBtn").classList.add("hidden");$("userLabel").textContent="";document.querySelectorAll("#appShell main>section").forEach(s=>s.classList.add("hidden"));$("catalogPage").classList.remove("hidden");$("shareCatalog").classList.add("hidden");loadPublicData(); }
+  $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginError").textContent="";try{await auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value);}catch(err){$("loginError").textContent=authError(err);}});
+  $("logoutBtn").onclick=()=>auth.signOut();$("menuBtn").onclick=()=>$("sidebar").classList.toggle("open");
+  document.querySelectorAll("aside button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+  $("shareCatalog").onclick=()=>{const link=location.origin+location.pathname+"?tienda=catalogo";window.open("https://wa.me/?text="+encodeURIComponent("¡Hola! Te comparto el catálogo de Katy Store: "+link),"_blank");};
+  auth.onAuthStateChanged(user=>{if(PUBLIC_MODE)showPublic();else if(user)showAdmin(user);else showLogin();});
+
+  async function loadAdminData(){
+    try{
+      const [p,m]=await Promise.all([productsRef().orderBy("createdAt","desc").get(),movesRef().orderBy("createdAt","desc").limit(1500).get()]);
+      products=p.docs.map(d=>({id:d.id,...d.data()}));movements=m.docs.map(d=>({id:d.id,...d.data()}));
+      renderCatalog();renderInventory();renderProfits();fillProductOptions();
+    }catch(e){alert("No se pudieron cargar los datos: "+e.message);}
+  }
+  async function loadPublicData(){
+    try{const snap=await publicRef().orderBy("createdAt","desc").get();products=snap.docs.map(d=>({id:d.id,...d.data()}));renderCatalog();}
+    catch(e){$("catalogGrid").innerHTML='<div class="empty">No se pudo cargar el catálogo. Revisa las reglas de Firestore para catalogo_publico.</div>';}
+  }
+  function renderChips(){const cats=["Todas",...CATEGORIES];$("categoryChips").innerHTML=cats.map(c=>`<button class="chip ${activeCategory===c?"active":""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("");$("categoryChips").querySelectorAll("button").forEach(b=>b.onclick=()=>{activeCategory=b.dataset.cat;renderChips();renderCatalog();});}
+  renderChips();
+  function filteredCatalog(){let list=products.filter(p=>(activeCategory==="Todas"||p.categoria===activeCategory)&&(`${p.nombre||""} ${p.codigo||""}`).toLowerCase().includes($("catalogSearch").value.toLowerCase()));const sort=$("catalogSort").value;if(sort==="low")list.sort((a,b)=>a.precio-b.precio);if(sort==="high")list.sort((a,b)=>b.precio-a.precio);if(sort==="recent")list.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));return list;}
+  function renderCatalog(){renderChips();const list=filteredCatalog();$("catalogGrid").innerHTML=list.length?list.map(p=>`<article class="product"><img class="product-photo" data-view="${esc(p.id)}" src="${esc((p.fotos||[])[0]||"")}" alt="${esc(p.nombre)}" onerror="this.style.opacity='.15'"><div class="product-info"><div class="product-name">${esc(p.nombre)}</div><div class="muted">${esc(p.categoria||"Varios")}</div><div class="price">${money(p.precio)}</div><button data-add="${esc(p.id)}">Agregar al carrito</button></div></article>`).join(""):'<div class="empty">No hay productos que coincidan con tu búsqueda.</div>';
+    $("catalogGrid").querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>addToCart(b.dataset.add));$("catalogGrid").querySelectorAll("[data-view]").forEach(i=>i.onclick=()=>openViewer(i.dataset.view));}
+  $("catalogSearch").oninput=renderCatalog;$("catalogSort").onchange=renderCatalog;
+
+  function openViewer(id){const p=products.find(x=>x.id===id);if(!p)return;currentViewer=(p.fotos||[]).slice(0,4);if(!currentViewer.length)return;viewerIndex=0;viewerZoom=1;renderViewer(p.nombre);}
+  function renderViewer(name){openModal(`<div class="modal-head"><h2>${esc(name)}</h2><button class="close" data-close>✕</button></div><img id="viewerImage" class="photo-view" src="${esc(currentViewer[viewerIndex])}" style="transform:scale(${viewerZoom})"><div class="viewer-controls"><button class="secondary" id="prevPhoto">‹ Anterior</button><span style="padding:10px">${viewerIndex+1}/${currentViewer.length}</span><button class="secondary" id="nextPhoto">Siguiente ›</button><button class="secondary" id="zoomOut">−</button><button class="secondary" id="zoomIn">＋</button></div>`);$("prevPhoto").onclick=()=>{viewerIndex=(viewerIndex-1+currentViewer.length)%currentViewer.length;renderViewer(name);};$("nextPhoto").onclick=()=>{viewerIndex=(viewerIndex+1)%currentViewer.length;renderViewer(name);};$("zoomIn").onclick=()=>{viewerZoom=Math.min(2.5,viewerZoom+.2);$("viewerImage").style.transform=`scale(${viewerZoom})`;};$("zoomOut").onclick=()=>{viewerZoom=Math.max(.6,viewerZoom-.2);$("viewerImage").style.transform=`scale(${viewerZoom})`;};}
+  function addToCart(id){const p=products.find(x=>x.id===id);if(!p)return;const row=cart.get(id)||{product:p,qty:0};row.qty++;cart.set(id,row);renderCart();toast("Agregado al carrito");}
+  function renderCart(){const rows=[...cart.values()];openModal(`<div class="modal-head"><h2>🛒 Tu carrito</h2><button class="close" data-close>✕</button></div>${rows.length?rows.map(r=>`<div class="cart-row"><div><b>${esc(r.product.nombre)}</b><small>${money(r.product.precio)} c/u</small></div><div class="qty"><button class="secondary" data-dec="${esc(r.product.id)}">−</button><b>${r.qty}</b><button class="secondary" data-inc="${esc(r.product.id)}">+</button><button class="danger small" data-remove="${esc(r.product.id)}">✕</button></div></div>`).join(""):'<div class="empty">Tu carrito está vacío.</div>'}<div class="total">Total: ${money(rows.reduce((s,r)=>s+r.qty*Number(r.product.precio||0),0))}</div><div class="modal-actions"><button class="secondary" data-close>Seguir viendo</button><button id="sendOrder" class="green" ${rows.length?"":"disabled"}>Enviar Pedido por WhatsApp</button></div>`);
+    $("modalRoot").querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>{cart.get(b.dataset.inc).qty++;renderCart();});$("modalRoot").querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>{const r=cart.get(b.dataset.dec);r.qty--;if(r.qty<=0)cart.delete(b.dataset.dec);renderCart();});$("modalRoot").querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{cart.delete(b.dataset.remove);renderCart();});
+    $("sendOrder").onclick=()=>{const text="Hola Katy Store, quisiera realizar este pedido:%0A"+rows.map(r=>`• ${r.product.nombre} x${r.qty} — ${money(r.qty*r.product.precio)}`).join("%0A")+`%0ATotal: ${money(rows.reduce((s,r)=>s+r.qty*r.product.precio,0))}`;window.open("https://wa.me/50432796852?text="+encodeURIComponent(decodeURIComponent(text)),"_blank");};
+  }
+  function openModal(html,large=false){$("modalRoot").innerHTML=`<div class="modal-backdrop"><div class="modal ${large?"large":""}">${html}</div></div>`;$("modalRoot").querySelectorAll("[data-close]").forEach(b=>b.onclick=closeModal);$("modalRoot").querySelector(".modal-backdrop").onclick=e=>{if(e.target.classList.contains("modal-backdrop"))closeModal();};}
+  function closeModal(){$("modalRoot").innerHTML="";}
+  function toast(msg){const el=document.createElement("div");el.textContent=msg;Object.assign(el.style,{position:"fixed",bottom:"90px",left:"50%",transform:"translateX(-50%)",background:"#34242a",color:"white",padding:"10px 15px",borderRadius:"12px",zIndex:50});document.body.append(el);setTimeout(()=>el.remove(),1800);}
+  function fillCategorySelect(){$("pCategory").innerHTML=CATEGORIES.map(c=>`<option>${c}</option>`).join("");}fillCategorySelect();
+  function renderInventory(){if(PUBLIC_MODE)return;let list=[...products],q=$("inventorySearch").value.toLowerCase();list=list.filter(p=>(p.nombre+" "+(p.codigo||"")).toLowerCase().includes(q));const sort=$("inventorySort").value;if(sort==="low")list=list.filter(p=>Number(p.stock)<=3).sort((a,b)=>a.stock-b.stock);if(sort==="highstock")list.sort((a,b)=>b.stock-a.stock);if(sort==="expensive")list.sort((a,b)=>b.precio-a.precio);if(sort==="cheap")list.sort((a,b)=>a.precio-b.precio);if(sort==="recent")list.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+    $("inventoryTable").innerHTML=`<table><thead><tr><th>Producto</th><th>Código</th><th>Costo</th><th>Venta</th><th>Stock</th><th>Acciones</th></tr></thead><tbody>${list.map(p=>`<tr class="${Number(p.stock)<=3?"low-stock":""}"><td>${esc(p.nombre)}</td><td>${esc(p.codigo||"—")}</td><td>${money(p.costo)}</td><td>${money(p.precio)}</td><td><b>${Number(p.stock)||0}</b></td><td><div class="actions"><button class="small secondary" data-edit="${p.id}">Editar</button><button class="small danger" data-delete="${p.id}">Borrar</button></div></td></tr>`).join("")||'<tr><td colspan="6">Sin productos.</td></tr>'}</tbody></table>`;
+    $("inventoryTable").querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editProduct(b.dataset.edit));$("inventoryTable").querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>deleteProduct(b.dataset.delete));}
+  $("inventorySearch").oninput=renderInventory;$("inventorySort").onchange=renderInventory;
+  function fillProductOptions(){$("productOptions").innerHTML=products.map(p=>`<option value="${esc(p.nombre)}${p.codigo?" · "+esc(p.codigo):""}"></option>`).join("");}
+  function resetProductForm(){ $("productForm").reset();$("editId").value="";$("pStock").value=0;$("productFormTitle").textContent="Nuevo producto";$("cancelEdit").classList.add("hidden");selectedFiles=[];existingPhotos=[];$("photoPreview").innerHTML=""; }
+  $("productPhotos").onchange=async e=>{const files=[...e.target.files].slice(0,4-existingPhotos.length);selectedFiles=files;const previews=[];for(const f of files){const data=await compressImage(f);previews.push(`<img src="${data}">`);} $("photoPreview").innerHTML=existingPhotos.map(src=>`<img src="${esc(src)}">`).join("")+previews.join("");};
+  function compressImage(file){return new Promise((resolve,reject)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const scale=Math.min(1,600/Math.max(img.width,img.height)),canvas=document.createElement("canvas");canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);resolve(canvas.toDataURL("image/jpeg",.72));};img.onerror=reject;img.src=url;});}
+  $("productForm").onsubmit=async e=>{e.preventDefault();$("productError").textContent="";try{const id=$("editId").value;let fotos=[...existingPhotos];for(const f of selectedFiles){if(fotos.length<4)fotos.push(await compressImage(f));}const data={nombre:$("pName").value.trim(),categoria:$("pCategory").value,codigo:$("pBarcode").value.trim(),costo:Number($("pCost").value),precio:Number($("pPrice").value),stock:Math.max(0,Number($("pStock").value)),fotos,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};if(!id){data.createdAt=firebase.firestore.FieldValue.serverTimestamp();const ref=await productsRef().add(data);await syncPublic(ref.id,data);if(data.stock>0)await movesRef().add({tipo:"entrada",productoId:ref.id,nombre:data.nombre,cantidad:data.stock,costo:data.costo,precio:data.precio,ganancia:0,createdAt:firebase.firestore.FieldValue.serverTimestamp()});}else{await productsRef().doc(id).update(data);await syncPublic(id,data);}resetProductForm();await loadAdminData();showPage("inventory");toast("Producto guardado");}catch(err){$("productError").textContent="Error al guardar: "+err.message;}};
+  async function syncPublic(id,p){const publicData={nombre:p.nombre,categoria:p.categoria,precio:p.precio,fotos:p.fotos||[],createdAt:p.createdAt||firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()};await publicRef().doc(id).set(publicData);}
+  function editProduct(id){const p=products.find(x=>x.id===id);if(!p)return;showPage("new");$("editId").value=id;$("pName").value=p.nombre;$("pCategory").value=p.categoria||"Varios";$("pBarcode").value=p.codigo||"";$("pCost").value=p.costo;$("pPrice").value=p.precio;$("pStock").value=p.stock;existingPhotos=p.fotos||[];selectedFiles=[];$("photoPreview").innerHTML=existingPhotos.map(s=>`<img src="${esc(s)}">`).join("");$("productFormTitle").textContent="Editar producto";$("cancelEdit").classList.remove("hidden");}
+  $("cancelEdit").onclick=()=>{resetProductForm();showPage("inventory");};
+  async function deleteProduct(id){const p=products.find(x=>x.id===id);if(!p||!confirm(`¿Borrar "${p.nombre}"? Esta acción no se puede deshacer.`))return;try{await productsRef().doc(id).delete();await publicRef().doc(id).delete();await loadAdminData();}catch(e){alert(e.message);}}
+  $("saveEntry").onclick=async()=>{const p=findProduct($("entrySearch").value);const qty=Number($("entryQty").value);if(!p||!Number.isInteger(qty)||qty<1){$("entryMessage").textContent="Selecciona un producto válido y una cantidad mayor a cero.";return;}try{await db.runTransaction(async tx=>{const ref=productsRef().doc(p.id),snap=await tx.get(ref);if(!snap.exists)throw Error("Producto no encontrado");const d=snap.data();tx.update(ref,{stock:Number(d.stock||0)+qty,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});const m=movesRef().doc();tx.set(m,{tipo:"entrada",productoId:p.id,nombre:p.nombre,cantidad:qty,costo:p.costo,precio:p.precio,ganancia:0,createdAt:firebase.firestore.FieldValue.serverTimestamp()});});$("entryMessage").textContent="Entrada registrada.";await loadAdminData();}catch(e){$("entryMessage").textContent=e.message;}};
+  function findProduct(value){return products.find(p=>p.nombre===value||p.codigo===value||`${p.nombre} · ${p.codigo}`===value);}
+  function renderProfits(){const now=new Date(),startDay=new Date(now.getFullYear(),now.getMonth(),now.getDate()),startWeek=new Date(startDay);startWeek.setDate(startDay.getDate()-((startDay.getDay()+6)%7));const startMonth=new Date(now.getFullYear(),now.getMonth(),1);const dateOf=m=>m.createdAt?.toDate?m.createdAt.toDate():new Date(m.createdAt||0);const profit=(start)=>movements.filter(m=>m.tipo==="venta"&&dateOf(m)>=start).reduce((s,m)=>s+Number(m.ganancia||0),0);$("profitToday").textContent=money(profit(startDay));$("profitWeek").textContent=money(profit(startWeek));$("profitMonth").textContent=money(profit(startMonth));const q=$("movementSearch").value.toLowerCase(),f=$("movementFilter").value;const list=movements.filter(m=>(f==="all"||m.tipo===f)&&(`${m.nombre} ${m.tipo} ${m.productoId}`).toLowerCase().includes(q));$("movementTable").innerHTML=`<table><thead><tr><th>Fecha</th><th>Tipo</th><th>Producto</th><th>Cantidad</th><th>Precio</th><th>Ganancia</th></tr></thead><tbody>${list.map(m=>`<tr><td>${dateOf(m).toLocaleString("es-HN")}</td><td>${m.tipo==="venta"?"Venta":"Entrada"}</td><td>${esc(m.nombre)}</td><td>${m.cantidad}</td><td>${money(m.precio)}</td><td>${money(m.ganancia)}</td></tr>`).join("")||'<tr><td colspan="6">Sin movimientos.</td></tr>'}</tbody></table>`;}
+  $("movementSearch").oninput=renderProfits;$("movementFilter").onchange=renderProfits;
+  $("exportCsv").onclick=()=>{const rows=[["fecha","tipo","producto","cantidad","costo","precio","ganancia"],...movements.map(m=>[(m.createdAt?.toDate?m.createdAt.toDate():new Date(m.createdAt||0)).toISOString(),m.tipo,m.nombre,m.cantidad,m.costo,m.precio,m.ganancia])];const csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="katystore-movimientos.csv";a.click();URL.revokeObjectURL(a.href);};
+
+  $("quickSaleBtn").onclick=openSale;
+  function openSale(){let lines=[];openModal(`<div class="modal-head"><h2>⚡ Venta rápida</h2><button class="close" data-close>✕</button></div><div class="toolbar"><input id="saleSearch" class="field" list="saleOptions" placeholder="Buscar producto o código"><datalist id="saleOptions">${products.map(p=>`<option value="${esc(p.nombre)}${p.codigo?" · "+esc(p.codigo):""}"></option>`).join("")}</datalist><button id="saleAdd">Agregar</button><button id="saleScan" class="secondary">📷</button></div><div id="saleScanner" class="scanner"></div><div id="saleLines"></div><div class="total" id="saleTotal">Total: L. 0.00</div><div class="modal-actions"><button class="secondary" data-close>Cancelar</button><button id="confirmSale">Confirmar venta</button></div>`,true);
+    const draw=()=>{$("saleLines").innerHTML=lines.map((l,i)=>`<div class="sale-row"><div><b>${esc(l.p.nombre)}</b><small>Stock disponible: ${l.p.stock}</small><div class="toolbar"><label>Cant. <input class="field" style="width:75px" type="number" min="1" max="${l.p.stock}" value="${l.qty}" data-qty="${i}"></label><label>Precio L. <input class="field" style="width:105px" type="number" min="0" step=".01" value="${l.price}" data-price="${i}"></label></div></div><button class="danger small" data-del="${i}">Quitar</button></div>`).join("");$("saleTotal").textContent="Total: "+money(lines.reduce((s,l)=>s+l.qty*l.price,0));$("saleLines").querySelectorAll("[data-qty]").forEach(x=>x.onchange=()=>{lines[+x.dataset.qty].qty=Math.max(1,Math.min(lines[+x.dataset.qty].p.stock,Number(x.value)||1));draw();});$("saleLines").querySelectorAll("[data-price]").forEach(x=>x.onchange=()=>{lines[+x.dataset.price].price=Math.max(0,Number(x.value)||0);draw();});$("saleLines").querySelectorAll("[data-del]").forEach(x=>x.onclick=()=>{lines.splice(+x.dataset.del,1);draw();});};
+    const add=()=>{const p=findProduct($("saleSearch").value);if(!p){alert("Producto no encontrado.");return;}const existing=lines.find(l=>l.p.id===p.id);if(existing){if(existing.qty<p.stock)existing.qty++;else alert("Stock insuficiente.");}else if(Number(p.stock)>0)lines.push({p,qty:1,price:Number(p.precio)});else alert("Producto sin stock.");$("saleSearch").value="";draw();};$("saleAdd").onclick=add;$("saleSearch").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();add();}};
+    $("confirmSale").onclick=async()=>{if(!lines.length)return alert("Agrega productos a la venta.");try{await db.runTransaction(async tx=>{const refs=lines.map(l=>productsRef().doc(l.p.id));const snaps=[];for(const ref of refs)snaps.push(await tx.get(ref));snaps.forEach((snap,i)=>{if(!snap.exists)throw Error("Producto eliminado.");const p=snap.data(),l=lines[i];if(Number(p.stock)<l.qty)throw Error("Stock insuficiente para "+p.nombre);});snaps.forEach((snap,i)=>{const p=snap.data(),l=lines[i];tx.update(refs[i],{stock:Number(p.stock)-l.qty,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});const mr=movesRef().doc();tx.set(mr,{tipo:"venta",productoId:l.p.id,nombre:p.nombre,cantidad:l.qty,costo:Number(p.costo||0),precio:l.price,ganancia:(l.price-Number(p.costo||0))*l.qty,createdAt:firebase.firestore.FieldValue.serverTimestamp()});});});closeModal();await loadAdminData();toast("Venta registrada correctamente");}catch(e){alert("No se pudo registrar la venta: "+e.message);}};
+    $("saleScan").onclick=()=>startScanner("saleScanner",code=>{$("saleSearch").value=code;add();});
+  }
+
+  async function startScanner(containerId,onCode){if(!window.Html5Qrcode){alert("No se cargó html5-qrcode.");return;}await stopScanner();$(containerId).innerHTML='<div id="reader" class="scanner-box"></div><button id="stopScan" class="secondary small">Cerrar cámara</button>';scanner=new Html5Qrcode("reader");try{await scanner.start({facingMode:"environment"},{fps:10,qrbox:{width:230,height:150}},code=>{onCode(code);stopScanner();},()=>{});$("stopScan").onclick=stopScanner;}catch(e){$(containerId).innerHTML='<div class="error">No se pudo iniciar la cámara. Revisa el permiso del navegador.</div>';scanner=null;}}
+  async function stopScanner(){if(scanner){try{if(scanner.isScanning)await scanner.stop();await scanner.clear();}catch(e){}scanner=null;}}
+  $("inventoryScan").onclick=()=>startScanner("inventoryScanner",code=>{$("inventorySearch").value=code;renderInventory();});
+  $("newScan").onclick=()=>startScanner("productScanner",code=>$("pBarcode").value=code);
+  $("entryScan").onclick=()=>startScanner("entryScanner",code=>{$("entrySearch").value=code;});
+  function authError(e){return ({ "auth/invalid-credential":"Correo o contraseña incorrectos.","auth/user-not-found":"No existe una cuenta con ese correo.","auth/wrong-password":"Contraseña incorrecta.","auth/too-many-requests":"Demasiados intentos. Intenta más tarde.","auth/invalid-email":"El correo no es válido."})[e.code]||e.message||"No se pudo iniciar sesión.";}
+  // El carrito puede abrirse tanto desde el catálogo privado como desde el público.
+  const cartButton=document.createElement("button");cartButton.className="secondary small";cartButton.textContent="🛒 Carrito";cartButton.onclick=renderCart;$("header").querySelector(".header-actions:last-child").prepend(cartButton);
+  // Service worker ya configurado por el propietario del proyecto.
+  if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+})();
+</script>
+</body>
+</html>
