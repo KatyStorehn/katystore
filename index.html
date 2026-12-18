@@ -323,12 +323,14 @@
       });
     }
 
-    function iniciarSesion() {
+        function iniciarSesion() {
+      if (typeof firebase === "undefined") return alert("Error 1: No cargaron las librerías de Firebase (revisa las 4 URLs).");
       const email = document.getElementById("loginEmail").value.trim();
       const pass = document.getElementById("loginPass").value;
       auth.signInWithEmailAndPassword(email, pass)
-        .catch(() => document.getElementById("loginError").innerText = "Correo o contraseña incorrectos.");
+        .catch(e => alert("Error Firebase: " + e.code + "\n" + e.message));
     }
+
     function cerrarSesion() { if (confirm("¿Cerrar sesión?")) auth.signOut(); }
 
     function toggleMenu() {
