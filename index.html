@@ -242,10 +242,201 @@ const firebaseConfig = {
   function openViewer(id){const p=products.find(x=>x.id===id);if(!p)return;currentViewer=(p.fotos||[]).slice(0,4);if(!currentViewer.length)return;viewerIndex=0;viewerZoom=1;renderViewer(p.nombre);}
   function renderViewer(name){openModal(`<div class="modal-head"><h2>${esc(name)}</h2><button class="close" data-close>✕</button></div><img id="viewerImage" class="photo-view" src="${esc(currentViewer[viewerIndex])}" style="transform:scale(${viewerZoom})"><div class="viewer-controls"><button class="secondary" id="prevPhoto">‹ Anterior</button><span style="padding:10px">${viewerIndex+1}/${currentViewer.length}</span><button class="secondary" id="nextPhoto">Siguiente ›</button><button class="secondary" id="zoomOut">−</button><button class="secondary" id="zoomIn">＋</button></div>`);$("prevPhoto").onclick=()=>{viewerIndex=(viewerIndex-1+currentViewer.length)%currentViewer.length;renderViewer(name);};$("nextPhoto").onclick=()=>{viewerIndex=(viewerIndex+1)%currentViewer.length;renderViewer(name);};$("zoomIn").onclick=()=>{viewerZoom=Math.min(2.5,viewerZoom+.2);$("viewerImage").style.transform=`scale(${viewerZoom})`;};$("zoomOut").onclick=()=>{viewerZoom=Math.max(.6,viewerZoom-.2);$("viewerImage").style.transform=`scale(${viewerZoom})`;};}
   function addToCart(id){const p=products.find(x=>x.id===id);if(!p)return;const row=cart.get(id)||{product:p,qty:0};row.qty++;cart.set(id,row);renderCart();toast("Agregado al carrito");}
-  function renderCart(){const rows=[...cart.values()];openModal(`<div class="modal-head"><h2>🛒 Tu carrito</h2><button class="close" data-close>✕</button></div>${rows.length?rows.map(r=>`<div class="cart-row"><div><b>${esc(r.product.nombre)}</b><small>${money(r.product.precio)} c/u</small></div><div class="qty"><button class="secondary" data-dec="${esc(r.product.id)}">−</button><b>${r.qty}</b><button class="secondary" data-inc="${esc(r.product.id)}">+</button><button class="danger small" data-remove="${esc(r.product.id)}">✕</button></div></div>`).join(""):'<div class="empty">Tu carrito está vacío.</div>'}<div class="total">Total: ${money(rows.reduce((s,r)=>s+r.qty*Number(r.product.precio||0),0))}</div><div class="modal-actions"><button class="secondary" data-close>Seguir viendo</button><button id="sendOrder" class="green" ${rows.length?"":"disabled"}>Enviar Pedido por WhatsApp</button></div>`);
-    $("modalRoot").querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>{cart.get(b.dataset.inc).qty++;renderCart();});$("modalRoot").querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>{const r=cart.get(b.dataset.dec);r.qty--;if(r.qty<=0)cart.delete(b.dataset.dec);renderCart();});$("modalRoot").querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{cart.delete(b.dataset.remove);renderCart();});
-    $("sendOrder").onclick=()=>{const text="Hola Katy Store, quisiera realizar este pedido:%0A"+rows.map(r=>`• ${r.product.nombre} x${r.qty} — ${money(r.qty*r.product.precio)}`).join("%0A")+`%0ATotal: ${money(rows.reduce((s,r)=>s+r.qty*r.product.precio,0))}`;window.open("https://wa.me/50432796852?text="+encodeURIComponent(decodeURIComponent(text)),"_blank");};
+  
+async function createCartImage(rows, title, total) {
+  const width = 900;
+  const rowHeight = 145;
+  const height = 230 + rows.length * rowHeight + 150;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = "#fff8fa";
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.fillStyle = "#ff4d88";
+  ctx.fillRect(0, 0, width, 150);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 48px Arial";
+  ctx.fillText("Katy Store", 45, 65);
+  ctx.font = "28px Arial";
+  ctx.fillText(title, 45, 110);
+
+  let y = 185;
+
+  for (const r of rows) {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(30, y, 840, 125);
+
+    const foto = (r.product.fotos || [])[0];
+
+    if (foto) {
+      try {
+        const img = new Image();
+        img.src = foto;
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = reject;
+        });
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(45, y + 10, 105, 105, 10);
+        ctx.clip();
+        ctx.drawImage(img, 45, y + 10, 105, 105);
+        ctx.restore();
+      } catch (e) {}
+    }
+
+    ctx.fillStyle = "#33242a";
+    ctx.font = "bold 27px Arial";
+    ctx.fillText(r.product.nombre.substring(0, 35), 175, y + 43);
+
+    ctx.font = "23px Arial";
+    ctx.fillText("Cantidad: " + r.qty, 175, y + 83);
+
+    ctx.fillStyle = "#c12f62";
+    ctx.font = "bold 25px Arial";
+    ctx.textAlign = "right";
+    ctx.fillText(money(r.qty * r.product.precio), 840, y + 70);
+    ctx.textAlign = "left";
+
+    y += rowHeight;
   }
+
+  ctx.fillStyle = "#ffe4ec";
+  ctx.fillRect(30, y + 10, 840, 100);
+
+  ctx.fillStyle = "#33242a";
+  ctx.font = "bold 38px Arial";
+  ctx.textAlign = "right";
+  ctx.fillText("TOTAL: " + money(total), 840, y + 75);
+  ctx.textAlign = "left";
+
+  ctx.fillStyle = "#806d74";
+  ctx.font = "22px Arial";
+  ctx.fillText("Gracias por preferir Katy Store ❤️", 45, y + 145);
+
+  return new Promise(resolve => {
+    canvas.toBlob(blob => resolve(
+      new File([blob], "pedido-katy-store.png", {
+        type: "image/png"
+      })
+    ), "image/png");
+  });
+}
+
+async function shareCart(rows, type) {
+  const total = rows.reduce(
+    (s, r) => s + r.qty * Number(r.product.precio || 0), 0
+  );
+
+  const title = type === "consulta"
+    ? "Productos de mi interés"
+    : "Mi pedido";
+
+  const link = location.origin + location.pathname + "?tienda=catalogo";
+
+  const message = type === "consulta"
+    ? "Hola Katy Store 😊 Quisiera consultar sobre estos productos."
+    : "Hola Katy Store ❤️ Quisiera realizar este pedido.";
+
+  const file = await createCartImage(rows, title, total);
+
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    await navigator.share({
+      files: [file],
+      title: title,
+      text: message + "\nCatálogo: " + link
+    });
+  } else {
+    const url = URL.createObjectURL(file);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "pedido-katy-store.png";
+    a.click();
+
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+    window.open(
+      "https://wa.me/50432796852?text=" +
+      encodeURIComponent(message + "\nCatálogo: " + link),
+      "_blank"
+    );
+
+    alert("La imagen se descargó. Adjuntala en WhatsApp antes de enviar el mensaje.");
+  }
+}
+
+function renderCart() {
+  const rows = [...cart.values()];
+
+  openModal(`
+    <div class="modal-head">
+      <h2>🛒 Tu carrito</h2>
+      <button class="close" data-close>✕</button>
+    </div>
+
+    ${rows.length ? rows.map(r => `
+      <div class="cart-row">
+        <div>
+          <b>${esc(r.product.nombre)}</b>
+          <small>${money(r.product.precio)} c/u</small>
+        </div>
+        <div class="qty">
+          <button class="secondary" data-dec="${esc(r.product.id)}">−</button>
+          <b>${r.qty}</b>
+          <button class="secondary" data-inc="${esc(r.product.id)}">+</button>
+          <button class="danger small" data-remove="${esc(r.product.id)}">✕</button>
+        </div>
+      </div>
+    `).join("") : '<div class="empty">Tu carrito está vacío.</div>'}
+
+    <div class="total">
+      Total: ${money(rows.reduce((s,r) => s + r.qty * Number(r.product.precio || 0), 0))}
+    </div>
+
+    <div class="modal-actions">
+      <button class="secondary" data-close>Seguir viendo</button>
+      <button id="askProducts" class="secondary" ${rows.length ? "" : "disabled"}>
+        💬 Consultar
+      </button>
+      <button id="sendOrder" class="green" ${rows.length ? "" : "disabled"}>
+        🛍️ Realizar pedido
+      </button>
+    </div>
+  `);
+
+  $("modalRoot").querySelectorAll("[data-inc]").forEach(b =>
+    b.onclick = () => {
+      cart.get(b.dataset.inc).qty++;
+      renderCart();
+    }
+  );
+
+  $("modalRoot").querySelectorAll("[data-dec]").forEach(b =>
+    b.onclick = () => {
+      const r = cart.get(b.dataset.dec);
+      r.qty--;
+      if (r.qty <= 0) cart.delete(b.dataset.dec);
+      renderCart();
+    }
+  );
+
+  $("modalRoot").querySelectorAll("[data-remove]").forEach(b =>
+    b.onclick = () => {
+      cart.delete(b.dataset.remove);
+      renderCart();
+    }
+  );
+
+  $("askProducts").onclick = () => shareCart(rows, "consulta");
+  $("sendOrder").onclick = () => shareCart(rows, "pedido");
+}
+
   function openModal(html,large=false){$("modalRoot").innerHTML=`<div class="modal-backdrop"><div class="modal ${large?"large":""}">${html}</div></div>`;$("modalRoot").querySelectorAll("[data-close]").forEach(b=>b.onclick=closeModal);$("modalRoot").querySelector(".modal-backdrop").onclick=e=>{if(e.target.classList.contains("modal-backdrop"))closeModal();};}
   function closeModal(){$("modalRoot").innerHTML="";}
   function toast(msg){const el=document.createElement("div");el.textContent=msg;Object.assign(el.style,{position:"fixed",bottom:"90px",left:"50%",transform:"translateX(-50%)",background:"#34242a",color:"white",padding:"10px 15px",borderRadius:"12px",zIndex:50});document.body.append(el);setTimeout(()=>el.remove(),1800);}
