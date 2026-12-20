@@ -338,21 +338,13 @@ async function shareCart(rows, type) {
     ? "Productos de mi interés"
     : "Mi pedido";
 
-  const link = location.origin + location.pathname + "?tienda=catalogo";
-
   const message = type === "consulta"
     ? "Hola Katy Store 😊 Quisiera consultar sobre estos productos."
     : "Hola Katy Store ❤️ Quisiera realizar este pedido.";
 
-  const file = await createCartImage(rows, title, total);
+  try {
+    const file = await createCartImage(rows, title, total);
 
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    await navigator.share({
-      files: [file],
-      title: title,
-      text: message + "\nCatálogo: " + link
-    });
-  } else {
     const url = URL.createObjectURL(file);
     const a = document.createElement("a");
     a.href = url;
@@ -361,13 +353,13 @@ async function shareCart(rows, type) {
 
     setTimeout(() => URL.revokeObjectURL(url), 10000);
 
-    window.open(
+    window.location.href =
       "https://wa.me/50432796852?text=" +
-      encodeURIComponent(message + "\nCatálogo: " + link),
-      "_blank"
-    );
+      encodeURIComponent(message);
 
-    alert("La imagen se descargó. Adjuntala en WhatsApp antes de enviar el mensaje.");
+  } catch (error) {
+    alert("No se pudo generar la imagen. Intenta nuevamente.");
+    console.error(error);
   }
 }
 
